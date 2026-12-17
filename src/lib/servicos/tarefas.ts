@@ -3,6 +3,7 @@ import "server-only";
 // está ligado (src/instrumentation.ts) e também podem ser chamadas pela rota /api/cron.
 // Cada tarefa decide sozinha se é hora de trabalhar; chamar a mais não faz mal.
 import { sendDueReminders } from "./lembretes";
+import { runOpenFinanceSync } from "./openfinance";
 import { sendMonthlyReportPush } from "./relatorio";
 
 export type JobsSummary = {
@@ -11,6 +12,8 @@ export type JobsSummary = {
   coverageAlert: boolean;
   /** Avisou que o relatório do mês passado chegou. */
   monthlyReport: boolean;
+  /** Movimentações novas trazidas pelo Open Finance nesta rodada. */
+  bankTransactions: number;
   errors: string[];
 };
 
@@ -25,7 +28,22 @@ export function runScheduledJobs(now: Date = new Date()): Promise<JobsSummary> {
 }
 
 async function runAll(now: Date): Promise<JobsSummary> {
-  const summary: JobsSummary = { startedAt: now.toISOString(), reminders: 0, coverageAlert: false, monthlyReport: false, errors: [] };
+  const summary: JobsSummary = {
+    startedAt: now.toISOString(),
+    reminders: 0,
+    coverageAlert: false,
+    monthlyReport: false,
+    bankTransactions: 0,
+    errors: [],
+  };
+  // Primeiro os bancos: os lembretes e as contas pagas já usam os dados novos.
+  try {
+    const sync = await runOpenFinanceSync(now);
+    summary.bankTransactions = sync.imported;
+    if (sync.failures > 0) summary.errors.push("open-finance");
+  } catch {
+    summary.errors.push("open-finance");
+  }
   try {
     const reminders = await sendDueReminders(now);
     summary.reminders = reminders.reminders;

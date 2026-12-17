@@ -11,26 +11,31 @@ import { BackButton } from "@/components/back-button";
 import { PageHeader } from "@/components/page-header";
 import { ReconciliationChip } from "@/components/reconciliation-chip";
 import { ScreenSkeleton } from "@/components/skeleton";
+import { UrlNotice } from "@/components/url-notice";
+import { OpenFinanceSection } from "./open-finance-section";
 
 export const metadata: Metadata = { title: "Bancos e cartões" };
 
-export default function BancosPage() {
+export default function BancosPage({ searchParams }: PageProps<"/bancos">) {
   return (
     <Suspense fallback={<ScreenSkeleton />}>
-      <Bancos />
+      <Bancos searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Bancos() {
+async function Bancos({ searchParams }: { searchParams: PageProps<"/bancos">["searchParams"] }) {
   await requireUser();
-  const overview = await accountsOverview();
+  const [overview, query] = await Promise.all([accountsOverview(), searchParams]);
 
   return (
     <>
       <BackButton fallback="/configuracoes" />
       <PageHeader title="Bancos e cartões" />
-      <p className="mb-5 text-base leading-relaxed text-texto-2">
+      <OpenFinanceSection />
+
+      <h2 className="text-lg font-extrabold">Suas contas</h2>
+      <p className="mb-4 mt-1 text-base leading-relaxed text-texto-2">
         Em cada conta, o app confere se <strong className="text-grafite">saldo inicial + entradas − saídas</strong> dá o mesmo
         saldo que o banco mostra. Se não der, falta alguma movimentação.
       </p>
@@ -95,6 +100,9 @@ async function Bancos() {
           Adicionar conta à mão
         </Link>
       </div>
+      {query.aviso === "desconectado" && (
+        <UrlNotice message="Banco desconectado. As movimentações que já vieram continuam no app." path="/bancos" />
+      )}
     </>
   );
 }

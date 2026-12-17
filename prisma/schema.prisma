@@ -47,26 +47,62 @@ enum AccountType {
 
 /// Conta bancária, cartão ou carteira.
 model Account {
-  id                   Int           @id @default(autoincrement())
+  id                   Int             @id @default(autoincrement())
   name                 String
   bank                 String
   type                 AccountType
   /// Saldo no começo do dia `initialBalanceDate`.
-  initialBalanceCents  Int           @default(0)
+  initialBalanceCents  Int             @default(0)
   initialBalanceDate   String
   /// Último saldo informado pelo banco ou extrato, usado na conferência.
   reportedBalanceCents Int?
   reportedBalanceDate  String?
-  /// Identificador no agregador de Open Finance (etapa 6).
-  externalId           String?       @unique
+  /// Identificador da conta no agregador de Open Finance.
+  externalId           String?         @unique
+  /// Conexão de Open Finance que traz as movimentações desta conta sozinha.
+  connectionId         Int?
+  connection           BankConnection? @relation(fields: [connectionId], references: [id], onDelete: SetNull)
   /// Impressão digital (hash) do banco + número da conta lidos do OFX, para
   /// reconhecer a conta na próxima importação. O número em si não é guardado.
-  importKey            String?       @unique
-  archived             Boolean       @default(false)
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  importKey            String?         @unique
+  archived             Boolean         @default(false)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
   transactions         Transaction[]
   importBatches        ImportBatch[]
+
+  @@index([connectionId])
+}
+
+/// Conexão com um banco pelo Open Finance, feita na janela do agregador (Pluggy). A senha do
+/// banco nunca passa pelo app: ele guarda só os identificadores e a situação da conexão.
+model BankConnection {
+  id               Int       @id @default(autoincrement())
+  /// Identificador da conexão (item) no agregador.
+  itemId           String    @unique
+  institution      String
+  /// Situação informada pelo agregador: UPDATED, UPDATING, LOGIN_ERROR...
+  status           String
+  executionStatus  String?
+  /// Até quando vale a autorização dada no banco.
+  consentExpiresAt DateTime?
+  /// Última vez que o app pediu dados novos ao banco (ou conferiu a conexão).
+  requestedAt      DateTime?
+  /// Pediu dados novos e ainda não trouxe as movimentações.
+  awaitingUpdate   Boolean   @default(false)
+  /// Última vez que o app trouxe as movimentações.
+  syncedAt         DateTime?
+  /// Movimentações novas na última vez.
+  lastNewCount     Int       @default(0)
+  /// Último problema, já em português e sem dados da pessoa. null = tudo certo.
+  problem          String?
+  /// A pessoa já escolheu o que fazer com cada conta desse banco.
+  accountsLinked   Boolean   @default(false)
+  /// Contas desse banco que a pessoa preferiu não acompanhar (ids no agregador, em JSON).
+  ignoredAccounts  String    @default("[]")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  accounts         Account[]
 }
 
 enum CategoryKind {

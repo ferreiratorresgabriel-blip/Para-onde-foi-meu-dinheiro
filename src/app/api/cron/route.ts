@@ -4,7 +4,7 @@ import { cronSecret } from "@/lib/config";
 import { runScheduledJobs } from "@/lib/servicos/tarefas";
 
 // Rota para um agendador externo (cron do servidor, GitHub Actions, cron-job.org...) rodar
-// as tarefas automáticas: lembretes de contas e, nas próximas etapas, relatório e bancos.
+// as tarefas automáticas: bancos (Open Finance), lembretes de contas e aviso do relatório.
 // Proteção: cabeçalho "Authorization: Bearer <CRON_SECRET>". Sem CRON_SECRET no .env, fica desligada.
 
 function sameSecret(received: string, expected: string): boolean {

@@ -1,6 +1,6 @@
 # Para Onde Foi Meu Dinheiro
 
-App web de finanças pessoais, em português do Brasil, feito primeiro para o celular e instalável na tela inicial (PWA). Mostra todo o dinheiro que entra e sai, para onde ele vai, por que não sobra no fim do mês e quais contas estão vencendo.
+App web de finanças pessoais, em português do Brasil, feito primeiro para o celular e instalável na tela inicial (PWA). Mostra todo o dinheiro que entra e sai, para onde ele vai, por que não sobra no fim do mês e quais contas estão vencendo. As movimentações chegam pelo extrato que você importa ou, com o Open Finance ligado, sozinhas, direto dos bancos.
 
 É um app para **uma única pessoa**: não há cadastro de usuários, só uma senha.
 
@@ -64,6 +64,23 @@ Para conferir, abra **Configurações → Conselheiro**: "Desligado: veja como l
 
 **Quanto custa:** o app usa o modelo Claude Opus 5.5 (US$ 4 por milhão de tokens de entrada e US$ 20 por milhão de saída, no preço de dezembro de 2026). Uma análise do dia usa alguns milhares de tokens e costuma ficar entre US$ 0,05 e US$ 0,15; uma pergunta, alguns centavos de dólar. O app limita a 6 análises e 30 perguntas por dia.
 
+## Ligar o Open Finance (Pluggy)
+
+Com o Open Finance, o app traz as movimentações das suas contas e cartões **sozinho, a cada 3 horas**, sem você importar extrato. A ponte com os bancos é feita pela [Pluggy](https://pluggy.ai), um serviço que conecta apps aos bancos pelo Open Finance. É opcional: sem ela, a importação de extrato continua igual.
+
+**A senha do banco nunca passa pelo app.** Você autoriza na janela da Pluggy e no app ou site do próprio banco; o app guarda só o identificador da conexão, as contas e as movimentações.
+
+1. Crie uma conta na Pluggy e, no painel dela (**Applications**), crie uma aplicação. Confira no site da Pluggy as condições e os preços antes de conectar contas reais.
+2. Copie o **Client ID** e o **Client Secret** da aplicação para o `.env`, em `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET`, e reinicie o app.
+3. No app: **Bancos e cartões → Conectar banco**. Escolha o banco e autorize no app ou site dele (o acesso pedido é só de leitura: contas, cartões e movimentações).
+4. Em **Escolher contas**, diga o que fazer com cada conta do banco: **Criar conta nova** no app, **Juntar com** uma conta que você já tinha (a que você importava por extrato, por exemplo) ou **Não acompanhar**. Toque em **Concluir**: o app traz as movimentações e mostra quantas chegaram.
+
+**Para testar com dados de mentira:** no `npm run dev`, a janela da Pluggy mostra também os bancos de teste dela (sandbox), que aceitam as credenciais de teste da documentação da Pluggy. Na produção eles ficam escondidos; `PLUGGY_BANCOS_DE_TESTE` muda isso.
+
+**"O endereço deste app não foi liberado":** a sua aplicação na Pluggy limita os endereços onde a janela de conexão pode abrir. No painel da Pluggy, adicione o endereço do app aos domínios permitidos (na documentação da Pluggy: *Allowed Connect domains*).
+
+**Novidades em minutos (opcional):** com o app num endereço público com HTTPS, crie um webhook no painel da Pluggy (**Applications → Configure → Webhooks**) com o evento `all` e o endereço `https://seu-endereco/api/openfinance/webhook`. Copie o segredo de assinatura que o painel mostra (começa com `whsec_`), inteiro, para `PLUGGY_WEBHOOK_SECRET` e reinicie o app. Sem webhook, o app continua buscando sozinho a cada 3 horas.
+
 ## Como usar
 
 ### Importar o extrato do banco ou a fatura do cartão
@@ -79,6 +96,8 @@ O que o app faz sozinho:
 - **Fatura do cartão:** se o arquivo mostra as compras como valores positivos, o app inverte os sinais (e avisa). Parcelas ("Parcela 2/6") e estornos são reconhecidos.
 - **Transferências entre as suas contas** não contam como gasto nem como ganho. O app reconhece pagamento de fatura, aplicação e resgate, e liga as duas pontas quando as duas contas estão no app: a saída no banco com o pagamento recebido no cartão, ou um Pix seu para você mesmo (mesmo valor e mesmo nome nos dois lados).
 - **Categoriza** pelo histórico das suas correções e por palavras-chave. O que não reconhecer vai para **Sem categoria**.
+
+Conectou o banco pelo [Open Finance](#bancos-conectados-open-finance)? Então não precisa importar o extrato daquela conta.
 
 Limite de 5 MB por arquivo. Importou o arquivo errado? Em **Bancos e cartões → a conta → Arquivos importados → Desfazer importação**.
 
@@ -103,7 +122,19 @@ Para trocar a categoria de qualquer movimentação, abra a movimentação (pela 
 
 ### Conferir o saldo com o banco
 
-Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra hoje. O app confere a conta **saldo inicial + entradas − saídas = saldo atual** e avisa se não bater, mostrando a diferença e o que pode ter causado (um período que faltou importar, algo repetido ou o saldo inicial diferente). Arquivos OFX costumam trazer o saldo, e aí a conferência é automática.
+Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra hoje. O app confere a conta **saldo inicial + entradas − saídas = saldo atual** e avisa se não bater, mostrando a diferença e o que pode ter causado (um período que faltou importar, algo repetido ou o saldo inicial diferente). Arquivos OFX costumam trazer o saldo, e aí a conferência é automática. Nas contas conectadas pelo Open Finance, o saldo do banco chega sozinho a cada atualização (no cartão, não: digite o valor em aberto, como antes).
+
+### Bancos conectados (Open Finance)
+
+Em **Bancos e cartões**, cada banco conectado mostra a situação (**Conectado**, **Atualizando**...) e quando foi a última atualização. Tocando no banco:
+
+- **Atualizar agora** pede os dados novos na hora (o banco pode levar alguns segundos para responder).
+- Sozinho, o app pede dados novos **a cada 3 horas** (ajuste em `SINCRONIZAR_A_CADA_HORAS`). Na primeira vez, traz até os últimos 12 meses que o banco liberar; depois, revisa sempre os últimos 30 dias, para pegar o que o banco só confirmou mais tarde.
+- **Nada conta duas vezes:** movimentações ainda pendentes no banco só entram quando ele confirmar; os dias que já vieram de um extrato importado ficam com o extrato; e uma movimentação com a mesma data e o mesmo valor de uma que você já tinha (lançada à mão ou de outro extrato) não entra de novo.
+- **Categorias:** valem as suas regras aprendidas e as palavras-chave, como na importação. Quando o app não reconhece, usa a categoria que o banco informa como dica. Pagamento de fatura, aplicação, resgate e Pix para você mesmo viram transferência; as contas a pagar ganham baixa automática como na importação.
+- **Parado: precisa de você** quer dizer que o banco pediu uma nova autorização (senha trocada, autorização vencida ou cancelada). Toque em **Reconectar**; até lá, o app não busca nada daquele banco. **Renove a autorização** aparece quando faltam 15 dias para a autorização do Open Finance vencer.
+- **Escolher contas** muda o que acontece com cada conta do banco.
+- **Desconectar** cancela a autorização na Pluggy e para as buscas. As movimentações que já vieram continuam no app, e as contas voltam a ser contas comuns (dá para importar extrato nelas de novo).
 
 ### Entender o seu mês
 
@@ -226,8 +257,13 @@ Embaixo, em **Pergunte sobre o seu dinheiro**, você conversa com ela ("Dá para
 | `INTERVALO_TAREFAS_MINUTOS` | não | De quantos em quantos minutos o app confere os lembretes (1 a 60; padrão 5) |
 | `TAREFAS_AUTOMATICAS` | não | `desligadas` para o app não rodar as tarefas sozinho (quando só o `/api/cron` deve rodá-las) |
 | `ANTHROPIC_API_KEY` | para o conselheiro | Chave da API da Claude, criada em https://platform.claude.com/keys/api-keys. Não precisa se você entrou com `ant auth login` no computador do app. Sem chave nem login, o conselheiro fica desligado e o resto funciona |
+| `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` | para o Open Finance | Credenciais da sua aplicação no painel da Pluggy. Sem elas, a conexão com bancos fica desligada e o resto funciona |
+| `PLUGGY_WEBHOOK_SECRET` | não | Segredo de assinatura do webhook da Pluggy (`whsec_...`, inteiro). Sem ele, a rota do webhook fica desligada e as novidades chegam pela busca a cada 3 horas |
+| `SINCRONIZAR_A_CADA_HORAS` | não | De quantas em quantas horas o app pede dados novos aos bancos (1 a 24; padrão 3) |
+| `PLUGGY_BANCOS_DE_TESTE` | não | `sim` ou `nao`: mostra os bancos de teste da Pluggy na janela de conexão. Vazio = sim no `npm run dev`, não na produção |
+| `PLUGGY_API_URL` | não | Só para testes automatizados (aponta para uma Pluggy de mentira). Não use no dia a dia |
 
-A etapa 6 acrescenta as credenciais do Open Finance. Todas as chaves ficam só no `.env`, que nunca vai para o git.
+Todas as chaves ficam só no `.env`, que nunca vai para o git.
 
 ## Como o app está organizado
 
@@ -253,7 +289,8 @@ src/
       inicio, gastos, ganhos, contas      as 4 abas
       novo/           lançar gasto em dinheiro (botão +)
       importar/       importar extrato OFX/CSV
-      bancos/         contas e cartões, conferência de saldo, desfazer importação
+      bancos/         contas e cartões, conferência de saldo, desfazer importação,
+                      bancos conectados (Open Finance) e escolha das contas
       organizar/      categorizar o que ficou sem categoria
       transacao/      detalhe de uma movimentação e troca de categoria
       categoria/      movimentações de uma categoria no mês
@@ -264,6 +301,7 @@ src/
     api/exemplos/     arquivos de exemplo para testar a importação
     api/cron/         tarefas automáticas para um agendador de fora (com CRON_SECRET)
     api/lembretes/    botões da notificação (precisa estar logado)
+    api/openfinance/  avisos da Pluggy (webhook, só com assinatura válida)
     manifest.ts       manifesto do PWA
     globals.css       cores do app (tokens)
   components/         anel, barra de abas, selos, ícones, partes de formulário
@@ -277,8 +315,8 @@ src/
     importacao/       leitura de OFX e CSV, bancos conhecidos, duplicatas (com testes)
     servicos/         leitura e gravação no banco: importar, lançar, corrigir
                       categoria, análise do mês, contas a pagar, notificações,
-                      lembretes, relatório do mês, conselheiro e tarefas
-                      automáticas
+                      lembretes, relatório do mês, conselheiro, Open Finance
+                      e tarefas automáticas
     contas/           contas a pagar (com testes): status, quando lembrar,
                       baixa automática, sugestões, calendário, cobertura da
                       semana, lista e arquivo .ics
@@ -288,6 +326,9 @@ src/
     pdf/              gerador de PDF simples, sem dependências (com testes)
     ia/               conselheiro com a Claude (com testes): o resumo dos números
                       que vai para a IA, os pedidos à API, as respostas e os erros
+    openfinance/      Open Finance (com testes): a Pluggy atrás da interface
+                      BankProvider, tradução das contas e movimentações, situação
+                      da conexão, o que é novo em cada busca e a assinatura do webhook
     config.ts         lê as chaves do .env (sem nunca mostrar os valores)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
@@ -330,6 +371,7 @@ A paleta padrão do Tailwind está desligada de propósito: só existem as cores
 - Cabeçalhos de segurança (CSP, `X-Frame-Options`, `nosniff`) configurados em `next.config.ts`.
 - Notificações: o conteúdo vai criptografado até o aparelho (padrão Web Push). O servidor só guarda o endereço e as chaves públicas de cada aparelho que ativou; aparelhos que saíram são apagados sozinhos.
 - Os botões da notificação só funcionam com a sessão do app, da própria origem e em JSON. A rota `/api/cron` exige a `CRON_SECRET` (comparada em tempo constante) e fica desligada sem ela.
+- Open Finance: a senha do banco nunca passa pelo app (a autorização acontece na janela da Pluggy e no banco). As credenciais da Pluggy ficam só no `.env`, e a chave de acesso temporária que a Pluggy devolve fica só na memória do servidor. O webhook só aceita avisos assinados (HMAC-SHA256 com o segredo, no máximo 5 minutos de diferença, comparação em tempo constante) e de até 64 KB; o aviso só diz o que buscar, e o app busca na Pluggy. Quando a Pluggy falha, o log mostra só o tipo do erro e o código HTTP. A janela da Pluggy é a única página de fora que pode abrir dentro do app (`frame-src` da CSP).
 - Conselheiro: a Claude recebe só o resumo que aparece em "O que a Claude recebe" (totais e rótulos curtos), marcado como dado para que nada escrito nele vire instrução. A chave da API fica só no `.env`; quando a API falha, o log mostra só o motivo e o código HTTP, nunca a pergunta, a resposta ou os números.
 
 ## Produção
@@ -342,12 +384,13 @@ npm start
 - Precisa de HTTPS (o cookie de sessão é `Secure` em produção).
 - O SQLite é um arquivo: use um servidor com disco permanente (VPS, ou Railway/Fly com volume). Plataformas sem disco permanente, como a Vercel, não servem.
 - Backup = copiar o arquivo do banco (`dev.db` ou o que estiver em `DATABASE_URL`).
-- **Tarefas automáticas** (lembretes das contas e o aviso do relatório no dia 1º): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
+- **Tarefas automáticas** (lembretes das contas, o aviso do relatório no dia 1º e as buscas do Open Finance): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
 
   ```bash
   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://seu-endereco/api/cron
   ```
 - **Conselheiro:** no servidor, use `ANTHROPIC_API_KEY` no `.env` (veja [Ligar o conselheiro](#ligar-o-conselheiro-claude)).
+- **Open Finance:** as buscas a cada 3 horas só acontecem com o servidor ligado (se ele ficar desligado, a busca acontece quando ele voltar). O webhook precisa do endereço público com HTTPS; se a sua aplicação na Pluggy limita os domínios da janela de conexão, adicione esse endereço lá (veja [Ligar o Open Finance](#ligar-o-open-finance-pluggy)).
 - Depois de atualizar o código: `npm install`, `npm run db:deploy` (aplica as migrações novas) e reinicie o app.
 
 ## Etapas do projeto
@@ -357,7 +400,7 @@ npm start
 3. ✅ Telas Início, Gastos e Ganhos com os cálculos (limite diário, previsão, ranking, semáforo)
 4. ✅ Contas a pagar, notificações push, arquivo .ics e lembretes automáticos
 5. ✅ Relatório do mês com cartões, "por que não sobrou dinheiro", cortes sugeridos, PDF e aviso no dia 1º
-6. Open Finance com Pluggy
+6. ✅ Open Finance com a Pluggy: conectar bancos, escolher as contas, busca sozinha a cada 3 horas, webhook e reconexão
 
 Extra: ✅ Conselheiro com a Claude: análise do dia e perguntas sobre o seu dinheiro.
 

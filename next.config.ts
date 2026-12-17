@@ -2,9 +2,11 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Política de segurança de conteúdo: o app só carrega recursos dele mesmo.
+// Política de segurança de conteúdo: o app só carrega recursos dele mesmo. A única exceção é
+// a janela da Pluggy (Open Finance), onde você autoriza o banco: ela abre num iframe próprio.
 const contentSecurityPolicy = [
   "default-src 'self'",
+  "frame-src 'self' https://connect.pluggy.ai",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",

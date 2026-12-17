@@ -2,17 +2,20 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, FileUp, Plus, Undo2 } from "lucide-react";
+import { Archive, ChevronRight, FileUp, Plus, Undo2 } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import type { Reconciliation } from "@/lib/calculos/conciliacao";
 import { recentTransactions } from "@/lib/consultas";
 import { formatShortDate, todayISO } from "@/lib/datas";
 import { formatBRL } from "@/lib/dinheiro";
+import { lastSyncText } from "@/lib/openfinance/mapear";
 import { ACCOUNT_TYPE_LABEL, accountDetail } from "@/lib/servicos/bancos";
+import { accountConnection } from "@/lib/servicos/openfinance";
 import { plural } from "@/lib/texto";
 import { idSchema } from "@/lib/validacao";
 import { BackButton } from "@/components/back-button";
 import { ConfirmSubmit } from "@/components/confirm-submit";
+import { ConnectionChip } from "@/components/connection-chip";
 import { PageHeader } from "@/components/page-header";
 import { ReconciliationChip } from "@/components/reconciliation-chip";
 import { ScreenSkeleton } from "@/components/skeleton";
@@ -34,7 +37,11 @@ async function Conta({ params }: { params: PageProps<"/bancos/[id]">["params"] }
   await requireUser();
   const id = idSchema.safeParse((await params).id);
   if (!id.success) notFound();
-  const [detail, transactions] = await Promise.all([accountDetail(id.data), recentTransactions(id.data)]);
+  const [detail, transactions, connection] = await Promise.all([
+    accountDetail(id.data),
+    recentTransactions(id.data),
+    accountConnection(id.data),
+  ]);
   if (!detail || detail.account.archived) notFound();
 
   const { account, reconciliation, balanceCents, batches } = detail;
@@ -75,14 +82,34 @@ async function Conta({ params }: { params: PageProps<"/bancos/[id]">["params"] }
           </div>
           <Formula reconciliation={reconciliation} initialDate={account.initialBalanceDate} isCard={isCard} />
           <p className="mt-3 text-base leading-relaxed">{explain(reconciliation)}</p>
-          <div className="mt-5">
-            <BalanceForm accountId={account.id} isCard={isCard} />
-          </div>
+          {connection && !isCard ? (
+            // Conta ligada ao Open Finance: o saldo do banco chega sozinho a cada atualização.
+            <p className="mt-3 text-sm text-texto-2">O saldo do banco chega sozinho a cada atualização.</p>
+          ) : (
+            <div className="mt-5">
+              <BalanceForm accountId={account.id} isCard={isCard} />
+            </div>
+          )}
         </section>
       )}
 
       <div className="mt-4">
-        {isCash ? (
+        {connection ? (
+          <Link href={`/bancos/conexao/${connection.id}`} className="block rounded-3xl border-2 border-linha p-4">
+            <span className="flex items-center gap-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-bold">Atualiza sozinha pelo Open Finance</span>
+                <span className="block text-sm text-texto-2">{lastSyncText(connection.syncedAt, new Date())}</span>
+              </span>
+              <ChevronRight aria-hidden size={20} className="text-texto-2" />
+            </span>
+            {connection.situation.tone !== "ok" && (
+              <span className="mt-3 block">
+                <ConnectionChip situation={connection.situation} />
+              </span>
+            )}
+          </Link>
+        ) : isCash ? (
           <Link href="/novo" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-grafite text-lg font-bold text-white">
             <Plus aria-hidden size={22} />
             Lançar gasto em dinheiro
