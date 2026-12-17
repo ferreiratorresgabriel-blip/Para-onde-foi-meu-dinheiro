@@ -41,9 +41,13 @@ describe("dados de exemplo", () => {
     expect(statuses).toEqual(new Set(["a-vencer", "vence-hoje", "atrasada", "paga"]));
   });
 
-  it("contas pagas têm o pagamento no extrato", () => {
-    for (const bill of data.bills.filter((b) => b.paidDate)) {
-      const payment = data.transactions.find((t) => t.date === bill.paidDate && t.amountCents === -bill.amountCents);
+  it("contas pagas têm o pagamento no extrato, com a mesma descrição", () => {
+    const paid = data.bills.filter((b) => b.paidDate);
+    expect(paid.length).toBeGreaterThanOrEqual(3);
+    for (const bill of paid) {
+      const payment = data.transactions.find(
+        (t) => t.date === bill.paidDate && t.amountCents === -bill.amountCents && t.description === bill.paymentDescription,
+      );
       expect(payment, bill.name).toBeDefined();
     }
   });

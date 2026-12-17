@@ -10,7 +10,8 @@ import { archiveAccount, createAccount, setReportedBalance, updateAccount, type 
 import { undoImport } from "@/lib/servicos/importar";
 import { firstError, formFields, idSchema } from "@/lib/validacao";
 
-export type AccountFormState = { ok?: boolean; error?: string } | undefined;
+/** `fields` devolve o que foi digitado quando há erro, para o formulário não apagar. */
+export type AccountFormState = { ok?: boolean; error?: string; fields?: Record<string, string> } | undefined;
 
 /** No cartão, o saldo é o que você deve: digita positivo, guarda negativo. */
 function toInput(data: ReturnType<typeof accountSchema.parse>): AccountInput {
@@ -25,8 +26,9 @@ function toInput(data: ReturnType<typeof accountSchema.parse>): AccountInput {
 
 export async function criarConta(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   await requireUser();
-  const parsed = accountSchema.safeParse(formFields(formData));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  const fields = formFields(formData);
+  const parsed = accountSchema.safeParse(fields);
+  if (!parsed.success) return { error: firstError(parsed.error), fields };
   const account = await createAccount(toInput(parsed.data));
   revalidatePath("/", "layout");
   redirect(`/bancos/${account.id}`);
@@ -35,9 +37,10 @@ export async function criarConta(_prev: AccountFormState, formData: FormData): P
 export async function editarConta(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   await requireUser();
   const id = idSchema.safeParse(formData.get("id"));
-  const parsed = accountSchema.safeParse(formFields(formData));
+  const fields = formFields(formData);
+  const parsed = accountSchema.safeParse(fields);
   if (!id.success) return { error: "Conta não encontrada." };
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  if (!parsed.success) return { error: firstError(parsed.error), fields };
   const exists = await db.account.findUnique({ where: { id: id.data }, select: { id: true } });
   if (!exists) return { error: "Conta não encontrada." };
   await updateAccount(id.data, toInput(parsed.data));
@@ -48,8 +51,9 @@ export async function editarConta(_prev: AccountFormState, formData: FormData): 
 /** Saldo que aparece hoje no app do banco, para conferir com o app. */
 export async function informarSaldo(_prev: AccountFormState, formData: FormData): Promise<AccountFormState> {
   await requireUser();
-  const parsed = balanceSchema.safeParse(formFields(formData));
-  if (!parsed.success) return { error: firstError(parsed.error) };
+  const fields = formFields(formData);
+  const parsed = balanceSchema.safeParse(fields);
+  if (!parsed.success) return { error: firstError(parsed.error), fields };
   const account = await db.account.findUnique({ where: { id: parsed.data.id }, select: { type: true } });
   if (!account) return { error: "Conta não encontrada." };
   const cents = account.type === "CREDIT_CARD" ? -Math.abs(parsed.data.saldo) : parsed.data.saldo;

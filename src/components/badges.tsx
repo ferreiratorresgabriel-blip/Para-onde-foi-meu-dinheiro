@@ -10,12 +10,13 @@ const BILL_STATUS_ICONS: Record<BillStatus, LucideIcon> = {
 };
 
 /** Selo do semáforo: cor + ícone + texto. */
-export function TrafficLightBadge({ light, text }: { light: TrafficLight; text?: string }) {
+export function TrafficLightBadge({ light, text, size = "md" }: { light: TrafficLight; text?: string; size?: "sm" | "md" }) {
   const style = TRAFFIC_LIGHT_STYLE[light];
   const Icon = TRAFFIC_LIGHT_ICONS[light];
+  const sizing = size === "sm" ? "gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold" : "gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold";
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${style.soft} ${style.text}`}>
-      <Icon aria-hidden size={16} strokeWidth={2.5} />
+    <span className={`inline-flex items-center text-left ${sizing} ${style.soft} ${style.text}`}>
+      <Icon aria-hidden size={size === "sm" ? 14 : 16} strokeWidth={2.5} className="shrink-0" />
       {text ?? style.meaning}
     </span>
   );

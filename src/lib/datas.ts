@@ -107,6 +107,11 @@ export function monthName(key: string, withYear = false): string {
   return withYear ? `${name} de ${year}` : name;
 }
 
+/** "2026-12" -> "dez" (rótulo curto de gráfico) */
+export function monthShortName(key: string): string {
+  return MONTHS_SHORT[Number(key.split("-")[1]) - 1];
+}
+
 /** "2026-12-17" -> "17 de dez." */
 export function formatShortDate(date: ISODate): string {
   const { month, day } = parts(date);

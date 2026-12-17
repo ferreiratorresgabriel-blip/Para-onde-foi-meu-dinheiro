@@ -66,3 +66,10 @@ export function formFields(formData: FormData): Record<string, string> {
 export function firstError(error: z.ZodError): string {
   return error.issues[0]?.message ?? "Confira os dados e tente de novo.";
 }
+
+const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+/** Mês vindo do endereço (?mes=AAAA-MM). Inválido ou no futuro: vale o mês atual. */
+export function monthFromQuery(value: unknown, current: string): string {
+  return typeof value === "string" && MONTH_PATTERN.test(value) && value <= current ? value : current;
+}

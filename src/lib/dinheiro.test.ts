@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBRL, formatBRLWhole, formatPercent, formatPlainBRL, parseBRL } from "./dinheiro";
+import { formatBRL, formatBRLWhole, formatCompactBRL, formatPercent, formatPlainBRL, formatShare, parseBRL } from "./dinheiro";
 
 // O Intl usa espaço não separável entre "R$" e o número.
 const nb = (text: string) => text.replace(/\u00a0/g, " ");
@@ -52,5 +52,20 @@ describe("formatPlainBRL", () => {
     expect(formatPlainBRL(123456)).toBe("1.234,56");
     expect(formatPlainBRL(-5000)).toBe("-50,00");
     for (const cents of [0, 5, 123456, -5000, 99999999]) expect(parseBRL(formatPlainBRL(cents))).toBe(cents);
+  });
+});
+
+describe("valores curtos e fatias", () => {
+  const plain = (text: string) => text.replace(/\u00a0/g, " ");
+  it("encurta valores grandes para rótulos de gráfico", () => {
+    expect(plain(formatCompactBRL(523_400))).toBe("R$ 5,2 mil");
+    expect(plain(formatCompactBRL(523_400, false))).toBe("5,2 mil");
+    expect(plain(formatCompactBRL(85_000, false))).toBe("850");
+  });
+  it("uma fatia pequena, mas maior que zero, nunca aparece como 0%", () => {
+    expect(formatShare(0.0035)).toBe("menos de 1%");
+    expect(formatShare(0.0035, true)).toBe("<1%");
+    expect(plain(formatShare(0))).toBe("0%");
+    expect(plain(formatShare(0.42))).toBe("42%");
   });
 });

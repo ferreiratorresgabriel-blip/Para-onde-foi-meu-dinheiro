@@ -62,17 +62,28 @@ async function main() {
         })),
       });
 
-      await tx.bill.createMany({
-        data: data.bills.map((b) => ({
-          name: b.name,
-          amountCents: b.amountCents,
-          dueDate: b.dueDate,
-          kind: b.kind,
-          recurring: b.recurring,
-          paidDate: b.paidDate,
-          categoryId: categoryId(b.category),
-        })),
-      });
+      for (const b of data.bills) {
+        // Conta paga fica ligada ao pagamento no extrato (assim ele não conta como gasto do dia a dia).
+        const payment =
+          b.paidDate && b.paymentDescription
+            ? await tx.transaction.findFirst({
+                where: { date: b.paidDate, amountCents: -b.amountCents, description: b.paymentDescription },
+                select: { id: true },
+              })
+            : null;
+        await tx.bill.create({
+          data: {
+            name: b.name,
+            amountCents: b.amountCents,
+            dueDate: b.dueDate,
+            kind: b.kind,
+            recurring: b.recurring,
+            paidDate: b.paidDate,
+            paidTransactionId: payment?.id ?? null,
+            categoryId: categoryId(b.category),
+          },
+        });
+      }
     });
 
     console.log(

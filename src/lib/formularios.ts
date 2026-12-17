@@ -74,3 +74,24 @@ export function safeFileName(name: string): string {
   const clean = base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 80);
   return clean || "extrato";
 }
+
+/**
+ * Limites do semáforo, em % da sua média. Abaixo do primeiro é verde, acima do
+ * segundo é vermelho, entre os dois é amarelo.
+ */
+export const thresholdsSchema = z
+  .object({
+    verdeAbaixo: z.coerce
+      .number({ error: "Digite um número." })
+      .int("Use um número inteiro.")
+      .min(50, "O verde precisa ser de pelo menos 50%.")
+      .max(100, "O verde vai até no máximo 100%."),
+    vermelhoAcima: z.coerce
+      .number({ error: "Digite um número." })
+      .int("Use um número inteiro.")
+      .min(100, "O vermelho começa em pelo menos 100%.")
+      .max(200, "O vermelho começa em no máximo 200%."),
+  })
+  .refine((data) => data.verdeAbaixo < data.vermelhoAcima, {
+    error: "O limite do verde precisa ser menor que o do vermelho.",
+  });

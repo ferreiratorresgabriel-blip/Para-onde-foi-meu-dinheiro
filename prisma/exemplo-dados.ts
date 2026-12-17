@@ -2,15 +2,7 @@
 // Tudo é calculado a partir da data de hoje, então o exemplo funciona em qualquer dia.
 // Função pura (não acessa o banco), para poder ser testada.
 import type { AccountType, BillKind, PaymentMethod } from "../src/generated/prisma/enums";
-import {
-  addDays,
-  addMonths,
-  dayOfMonth,
-  daysInMonth,
-  firstDayOfMonth,
-  makeDate,
-  type ISODate,
-} from "../src/lib/datas";
+import { addDays, addMonths, dayOfMonth, daysInMonth, firstDayOfMonth, makeDate, monthKey, type ISODate } from "../src/lib/datas";
 
 export type DemoAccountKey = "corrente" | "poupanca" | "cartao" | "carteira";
 
@@ -43,6 +35,8 @@ export type DemoBill = {
   recurring: boolean;
   paidDate: ISODate | null;
   category: string | null;
+  /** Descrição do pagamento no extrato, para ligar a conta paga à movimentação. */
+  paymentDescription?: string;
 };
 
 export type DemoData = { accounts: DemoAccount[]; transactions: DemoTransaction[]; bills: DemoBill[] };
@@ -115,6 +109,19 @@ export function generateDemoData(today: ISODate): DemoData {
       const date = dayIn(month, day);
       if (date === dueDate && !bill.paid) return; // a conta deste mês ainda não foi paga
       add({ date, amountCents: -bill.amount(index), description: bill.description, account: "corrente", paymentMethod: bill.method, category: bill.category });
+      // Conta deste mês já paga, que vence de novo só no mês que vem: fica registrada como paga.
+      if (date !== dueDate && date <= today && monthKey(date) === monthKey(today)) {
+        bills.push({
+          name: bill.name,
+          amountCents: bill.amount(index),
+          dueDate: date,
+          kind: bill.kind,
+          recurring: true,
+          paidDate: date,
+          category: bill.category,
+          paymentDescription: bill.description,
+        });
+      }
     });
     bills.push({
       name: bill.name,
@@ -124,6 +131,7 @@ export function generateDemoData(today: ISODate): DemoData {
       recurring: true,
       paidDate: bill.paid ? dueDate : null,
       category: bill.category,
+      paymentDescription: bill.paid ? bill.description : undefined,
     });
     if (bill.paid) {
       // A próxima, já gerada porque a conta repete todo mês.

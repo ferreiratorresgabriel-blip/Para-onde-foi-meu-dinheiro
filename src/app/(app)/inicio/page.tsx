@@ -3,14 +3,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileUp, Plus, Settings, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
-import { summarize } from "@/lib/calculos/resumo";
-import { billsUntil, cashCoverage, hasAnyTransaction, toSummary, transactionsBetween } from "@/lib/consultas";
+import { pickVillain } from "@/lib/calculos/mes";
+import { allCategories, billsUntil, hasAnyTransaction } from "@/lib/consultas";
 import { billStatus } from "@/lib/contas/status";
-import { BILL_STATUS_STYLE } from "@/lib/cores";
-import { firstDayOfMonth, monthKey, monthName, todayISO } from "@/lib/datas";
+import { BILL_STATUS_STYLE, TRAFFIC_LIGHT_STYLE } from "@/lib/cores";
+import { monthKey, monthName, todayISO } from "@/lib/datas";
 import { formatBRL, formatBRLWhole, formatPercent } from "@/lib/dinheiro";
+import { LIGHT_SHORT, monthLightPhrase, paceLightPhrase, villainPhrase } from "@/lib/frases";
+import { loadHome } from "@/lib/servicos/analise";
 import { capitalize, plural } from "@/lib/texto";
-import { BILL_STATUS_ICONS } from "@/components/badges";
+import { BILL_STATUS_ICONS, TrafficLightBadge } from "@/components/badges";
+import { CategoryIcon, TRAFFIC_LIGHT_ICONS } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { Ring } from "@/components/ring";
 import { ScreenSkeleton } from "@/components/skeleton";
@@ -25,22 +28,28 @@ export default function InicioPage() {
   );
 }
 
+// O Início mostra no máximo 5 coisas: aviso de conta, o anel do mês, entrou/saiu,
+// quanto dá para gastar hoje e o maior vilão. O resto fica nas outras abas.
 async function Inicio() {
   await requireUser();
   const today = todayISO();
-  const [transactions, bills, coverage, hasData] = await Promise.all([
-    transactionsBetween(firstDayOfMonth(today), today),
-    billsUntil(today, today),
-    cashCoverage(),
+  const [hasData, bills, home, categories] = await Promise.all([
     hasAnyTransaction(),
+    billsUntil(today, today),
+    loadHome(today),
+    allCategories(),
   ]);
   if (!hasData) return <FirstSteps />;
 
-  const { incomeCents, expenseCents, balanceCents } = summarize(transactions.map((tx) => toSummary(tx, coverage)));
+  const { analysis, plan, pendingSalary, upcomingBillsCents } = home;
+  const { incomeCents, expenseCents, balanceCents, light } = analysis;
   const overdue = bills.filter((bill) => billStatus(bill, today) === "atrasada").length;
   const dueToday = bills.filter((bill) => billStatus(bill, today) === "vence-hoje").length;
   const spentShare = incomeCents > 0 ? expenseCents / incomeCents : expenseCents > 0 ? 1 : 0;
   const leftOver = balanceCents >= 0;
+  const style = TRAFFIC_LIGHT_STYLE[light];
+  const villain = pickVillain(analysis.categories);
+  const villainCategory = villain ? categories.find((category) => category.id === villain.line.categoryId) : undefined;
 
   return (
     <>
@@ -58,35 +67,126 @@ async function Inicio() {
 
       <Ring
         value={spentShare}
-        strokeClass="stroke-grafite"
+        strokeClass={style.stroke}
         label={`${leftOver ? "Sobrou" : "Faltou"} ${formatBRL(Math.abs(balanceCents))} neste mês. Você usou ${formatPercent(spentShare)} do que entrou.`}
       >
         <span className="text-lg font-semibold text-texto-2">{leftOver ? "Sobrou" : "Faltou"}</span>
-        <span className="tabular text-[2.75rem] font-extrabold leading-none tracking-tight">
-          {formatBRLWhole(Math.abs(balanceCents))}
+        <span className="tabular text-[2.75rem] font-extrabold leading-none tracking-tight">{formatBRLWhole(Math.abs(balanceCents))}</span>
+        <span className="mt-2 text-sm font-medium leading-snug text-texto-2">
+          {incomeCents > 0 ? (
+            <>
+              Você usou {formatPercent(spentShare)}
+              <br />
+              do que entrou
+            </>
+          ) : (
+            "Ainda não entrou dinheiro"
+          )}
         </span>
       </Ring>
-      <p className="mt-4 text-center text-base font-medium text-texto-2">
-        {incomeCents > 0 ? `Você já usou ${formatPercent(spentShare)} do que entrou.` : "Ainda não entrou dinheiro neste mês."}
-      </p>
+      <div className="mt-4 flex justify-center">
+        <TrafficLightBadge light={light} text={monthLightPhrase(light, expenseCents, analysis.expectedExpenseCents)} />
+      </div>
 
       <div className="mt-8 grid grid-cols-2 gap-3">
-        <StatCard label="Entrou" value={formatBRL(incomeCents)} icon={ArrowDownLeft} tone="ganho" href="/ganhos" />
-        <StatCard label="Saiu" value={formatBRL(expenseCents)} icon={ArrowUpRight} tone="neutro" href="/gastos" />
+        <StatCard
+          label="Entrou"
+          value={formatBRL(incomeCents)}
+          icon={ArrowDownLeft}
+          toneClass="bg-ganho-fundo text-ganho-tinta"
+          href="/ganhos"
+          note="Ver de onde veio"
+        />
+        <StatCard
+          label="Saiu"
+          value={formatBRL(expenseCents)}
+          icon={ArrowUpRight}
+          toneClass={`${style.soft} ${style.text}`}
+          href="/gastos"
+          note={LIGHT_SHORT[light]}
+          noteIcon={TRAFFIC_LIGHT_ICONS[light]}
+        />
       </div>
+
+      <section aria-labelledby="hoje" className="mt-3 rounded-3xl bg-nevoa p-5">
+        <h2 id="hoje" className="text-base font-semibold text-texto-2">Hoje você pode gastar</h2>
+        <p className="tabular mt-1 text-4xl font-extrabold tracking-tight">{formatBRL(plan.limitCents)}</p>
+        <div className="mt-3">
+          <TrafficLightBadge light={plan.light} text={paceLightPhrase(plan.light, plan.paceCents, plan.freeCents)} />
+        </div>
+        <p className="mt-4 text-lg leading-snug">
+          {plan.projectionCents >= 0 ? (
+            <>
+              No ritmo atual, você fecha o mês com <strong className="tabular">{formatBRL(plan.projectionCents)}</strong>.
+            </>
+          ) : (
+            <>
+              No ritmo atual, vão faltar <strong className="tabular">{formatBRL(-plan.projectionCents)}</strong> no fim do mês.
+            </>
+          )}
+        </p>
+        {(pendingSalary || upcomingBillsCents > 0) && (
+          <ul className="mt-3 space-y-1 text-sm text-texto-2">
+            {pendingSalary && (
+              <li>
+                Contei com {formatBRL(pendingSalary.cents)} de salário, que costuma cair até o dia {pendingSalary.usualLastDay}.
+              </li>
+            )}
+            {upcomingBillsCents > 0 && <li>Já separei {formatBRL(upcomingBillsCents)} para as contas que ainda faltam pagar neste mês.</li>}
+          </ul>
+        )}
+      </section>
+
+      {villain && (
+        <Link
+          href={villainCategory ? `/categoria/${villainCategory.slug}` : "/gastos"}
+          className="mt-3 flex items-center gap-4 rounded-3xl bg-nevoa p-5"
+        >
+          <span
+            className={`flex size-12 shrink-0 items-center justify-center rounded-full ${TRAFFIC_LIGHT_STYLE[villain.line.light].soft} ${TRAFFIC_LIGHT_STYLE[villain.line.light].text}`}
+          >
+            <CategoryIcon name={villainCategory?.icon} size={24} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-semibold text-texto-2">Maior vilão do mês</span>
+            <span className="block text-xl font-extrabold">{villainCategory?.name ?? "Sem categoria"}</span>
+            <span className="mt-0.5 block text-sm">{villainPhrase(villain)}</span>
+          </span>
+          <ChevronRight aria-hidden size={22} className="shrink-0" />
+        </Link>
+      )}
     </>
   );
 }
 
-function StatCard({ label, value, icon: Icon, tone, href }: { label: string; value: string; icon: LucideIcon; tone: "ganho" | "neutro"; href: string }) {
-  const toneClass = tone === "ganho" ? "bg-ganho-fundo text-ganho-tinta" : "bg-nevoa text-grafite";
+function StatCard({
+  label,
+  value,
+  icon: Icon,
+  toneClass,
+  href,
+  note,
+  noteIcon: NoteIcon,
+}: {
+  label: string;
+  value: string;
+  icon: LucideIcon;
+  toneClass: string;
+  href: string;
+  note: string;
+  noteIcon?: LucideIcon;
+}) {
   return (
-    <Link href={href} className={`rounded-3xl p-4 ${toneClass}`}>
+    <Link href={href} className={`flex flex-col rounded-3xl p-4 ${toneClass}`}>
       <span className="flex items-center gap-1.5 text-base font-semibold">
         <Icon aria-hidden size={18} strokeWidth={2.4} />
         {label}
       </span>
       <span className="tabular mt-2 block text-xl font-extrabold tracking-tight">{value}</span>
+      <span className="mt-1 flex items-center gap-1 text-sm font-semibold">
+        {NoteIcon && <NoteIcon aria-hidden size={15} strokeWidth={2.5} className="shrink-0" />}
+        {note}
+      </span>
     </Link>
   );
 }

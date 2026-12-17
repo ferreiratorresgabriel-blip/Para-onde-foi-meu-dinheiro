@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight, FileUp, Landmark, LogOut, Tags, WandSparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { countUncategorized, learnedRules } from "@/lib/consultas";
+import { loadThresholds } from "@/lib/servicos/analise";
 import { accountsOverview } from "@/lib/servicos/bancos";
 import { plural } from "@/lib/texto";
 import { BILL_STATUS_STYLE, INCOME_STYLE, PAYMENT_METHOD_STYLE, TRAFFIC_LIGHT_STYLE, type BillStatus, type TrafficLight } from "@/lib/cores";
@@ -12,6 +13,7 @@ import { BillStatusBadge } from "@/components/badges";
 import { TRAFFIC_LIGHT_ICONS } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { ScreenSkeleton } from "@/components/skeleton";
+import { SemaforoForm } from "./semaforo-form";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -28,7 +30,12 @@ const STATUSES: BillStatus[] = ["a-vencer", "vence-hoje", "atrasada", "paga"];
 
 async function Configuracoes() {
   await requireUser();
-  const [accounts, rules, uncategorized] = await Promise.all([accountsOverview(), learnedRules(), countUncategorized()]);
+  const [accounts, rules, uncategorized, thresholds] = await Promise.all([
+    accountsOverview(),
+    learnedRules(),
+    countUncategorized(),
+    loadThresholds(),
+  ]);
   const mismatched = accounts.filter((a) => a.reconciliation?.status === "nao-confere").length;
   const links: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
     {
@@ -100,6 +107,12 @@ async function Configuracoes() {
               );
             })}
           </ul>
+          <details className="mt-5 border-t border-linha pt-4">
+            <summary className="cursor-pointer text-base font-bold">Ajustar quando muda de cor</summary>
+            <div className="mt-4">
+              <SemaforoForm greenBelowPct={thresholds.greenBelowPct} redAbovePct={thresholds.redAbovePct} />
+            </div>
+          </details>
         </div>
 
         <div className="rounded-3xl bg-nevoa p-5">

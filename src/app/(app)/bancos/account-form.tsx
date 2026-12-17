@@ -36,10 +36,10 @@ export function AccountForm({ account, today }: { account?: EditableAccount; tod
     <form action={formAction} className="space-y-5">
       {account && <input type="hidden" name="id" value={account.id} />}
       <Field label="Nome">
-        <input name="nome" required maxLength={60} defaultValue={account?.name} placeholder="Ex.: Nubank, cartão Itaú" className={inputClass} />
+        <input name="nome" required maxLength={60} defaultValue={state?.fields?.nome ?? account?.name} placeholder="Ex.: Nubank, cartão Itaú" className={inputClass} />
       </Field>
       <Field label="Banco">
-        <input name="banco" required maxLength={60} defaultValue={account?.bank} placeholder="Ex.: Nubank" className={inputClass} />
+        <input name="banco" required maxLength={60} defaultValue={state?.fields?.banco ?? account?.bank} placeholder="Ex.: Nubank" className={inputClass} />
       </Field>
       <fieldset>
         <legend className="text-base font-bold">Tipo</legend>
@@ -70,7 +70,7 @@ export function AccountForm({ account, today }: { account?: EditableAccount; tod
             label={isCard ? "Quanto você devia no cartão nessa data" : "Saldo nessa data"}
             hint="Se não souber, deixe em branco: na primeira importação o app calcula pelo extrato."
           >
-            <input name="saldoInicial" inputMode="decimal" defaultValue={initial} placeholder="0,00" className={`${inputClass} tabular`} />
+            <input name="saldoInicial" inputMode="decimal" defaultValue={state?.fields?.saldoInicial ?? initial} placeholder="0,00" className={`${inputClass} tabular`} />
           </Field>
           <Field label="A partir de quando" hint="O que aconteceu antes desta data não entra no saldo.">
             <input
@@ -78,7 +78,7 @@ export function AccountForm({ account, today }: { account?: EditableAccount; tod
               type="date"
               required
               max={today}
-              defaultValue={account?.initialBalanceDate ?? today}
+              defaultValue={state?.fields?.dataSaldoInicial ?? account?.initialBalanceDate ?? today}
               className={inputClass}
             />
           </Field>
@@ -101,7 +101,14 @@ export function BalanceForm({ accountId, isCard }: { accountId: number; isCard: 
         label={isCard ? "Quanto você deve hoje no cartão" : "Saldo de hoje no app do banco"}
         hint={isCard ? "O total em aberto que o app do cartão mostra." : "Abra o app do banco e copie o saldo atual."}
       >
-        <input name="saldo" required inputMode="decimal" placeholder="0,00" className={`${inputOnCardClass} tabular`} />
+        <input
+          name="saldo"
+          required
+          inputMode="decimal"
+          placeholder="0,00"
+          defaultValue={state?.fields?.saldo}
+          className={`${inputOnCardClass} tabular`}
+        />
       </Field>
       <ErrorNote message={state?.error} />
       {state?.ok && <DoneNote>Saldo anotado. A conferência acima já usa ele.</DoneNote>}

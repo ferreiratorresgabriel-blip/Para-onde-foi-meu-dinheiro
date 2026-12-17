@@ -29,8 +29,22 @@ export function formatPlainBRL(cents: number): string {
   return plain.format(cents / 100);
 }
 
+const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+
+/** Para rótulos curtos de gráfico: 523400 -> "R$ 5,2 mil" (ou "5,2 mil" sem o símbolo). */
+export function formatCompactBRL(cents: number, symbol = true): string {
+  const number = compact.format(cents / 100);
+  return symbol ? `R$ ${number}` : number;
+}
+
 /** 0.35 -> "35%" */
 export function formatPercent(ratio: number): string {
+  return percent.format(ratio);
+}
+
+/** Fatia de um total: como formatPercent, mas um pedacinho maior que zero nunca vira "0%". */
+export function formatShare(ratio: number, short = false): string {
+  if (ratio > 0 && ratio < 0.005) return short ? "<1%" : "menos de 1%";
   return percent.format(ratio);
 }
 

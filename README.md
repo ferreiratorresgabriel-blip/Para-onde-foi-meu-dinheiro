@@ -83,6 +83,21 @@ Para trocar a categoria de qualquer movimentação, abra a movimentação (pela 
 
 Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra hoje. O app confere a conta **saldo inicial + entradas − saídas = saldo atual** e avisa se não bater, mostrando a diferença e o que pode ter causado (um período que faltou importar, algo repetido ou o saldo inicial diferente). Arquivos OFX costumam trazer o saldo, e aí a conferência é automática.
 
+### Entender o seu mês
+
+- **Início**: o anel mostra quanto **sobrou** (ou faltou) no mês até agora, na cor do semáforo. Embaixo dele, o que entrou (azul) e o que saiu, quanto você **pode gastar hoje**, como o mês fecha **no ritmo atual** e o **maior vilão do mês**. Se houver conta atrasada ou vencendo hoje, um aviso aparece no topo.
+- **Gastos**: a frase do topo diz onde foi a maior parte do dinheiro. A rosca mostra cada categoria; toque numa fatia para ver o valor e abrir as movimentações (da maior para a menor). Na lista, cada categoria tem valor, % do total, a comparação com o mês anterior e a cor do semáforo com uma frase curta. Em **Forma de pagamento** aparecem Pix, crédito, débito, boleto, saque etc. Mais abaixo ficam as **assinaturas** (quanto custam por mês e por ano) e os **gastinhos** que se repetem.
+- **Ganhos**: quanto entrou no mês, de onde veio (salário, Pix recebido, rendimentos...) e as colunas dos últimos 6 meses, sempre em azul.
+- Use os botões **‹ mês** e **mês ›** para ver meses anteriores.
+- O semáforo pode ser ajustado em **Configurações → O que cada cor quer dizer → Ajustar quando muda de cor**.
+
+## Como o app calcula
+
+- **Semáforo**: o gasto é comparado com a **sua média** dos últimos 3 meses completos (ou os que existirem), sempre **até o mesmo dia do mês**: no dia 10, o que você gastou até o dia 10 contra o que costuma gastar até o dia 10. Abaixo de 90% da média é verde, entre 90% e 110% é amarelo, acima de 110% é vermelho (os limites são ajustáveis). No primeiro mês tudo fica cinza: "Ainda estou aprendendo seu padrão". Vale para o anel, o total, cada categoria e o limite do dia. "Sem categoria" fica de fora da comparação.
+- **Hoje você pode gastar** = dinheiro livre ÷ dias que faltam no mês (contando hoje). Dinheiro livre = o que entrou + o salário que costuma cair e ainda não caiu − o que já saiu − as contas a pagar do mês que ainda estão em aberto. A fatura do cartão não entra nessa conta: as compras dela já contaram como gasto no dia em que foram feitas.
+- **No ritmo atual** = dinheiro livre − (gasto médio por dia no mês × dias que faltam). O gasto por dia não inclui o pagamento de contas cadastradas, que já estão separadas.
+- **Maior vilão do mês** = a categoria que mais passou da sua média até hoje. Se nenhuma passou, é a categoria onde mais saiu dinheiro.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -138,17 +153,21 @@ src/
     manifest.ts       manifesto do PWA
     globals.css       cores do app (tokens)
   components/         anel, barra de abas, selos, ícones, partes de formulário
+    charts/           rosca de categorias, colunas por mês, barras de fatia
   lib/
     auth/             senha (Argon2id), sessão, bloqueio de tentativas
     calculos/         regras de soma: resumo do mês, saque x dinheiro,
-                      transferências, conferência de saldo (com testes)
+                      transferências, conferência de saldo, semáforo, análise
+                      do mês, limite do dia e previsão, hábitos (com testes)
     categorizacao/    regras aprendidas, palavras-chave e sugestões (com testes)
     importacao/       leitura de OFX e CSV, bancos conhecidos, duplicatas (com testes)
-    servicos/         gravação no banco: importar, lançar, corrigir categoria
+    servicos/         leitura e gravação no banco: importar, lançar, corrigir
+                      categoria, carregar a análise do mês
     contas/           status das contas a pagar (com testes)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
     cores.ts          significado de cada cor
+    frases.ts         frases curtas que acompanham cada cor (com testes)
     datas.ts          datas no horário de Brasília (com testes)
     dinheiro.ts       valores em R$ (com testes)
   proxy.ts            manda para o login quem não está logado
@@ -170,7 +189,8 @@ Convenções do código:
 | Cinza | Ainda aprendendo o seu padrão (primeiro mês) |
 | Azul | Ganhos e entradas (e conta paga) |
 | Laranja / roxo | Conta vence hoje / conta atrasada |
-| Grafite | Cor de destaque da interface (botões, anel) |
+| Grafite | Cor de destaque da interface (botões, seletores) |
+| Cores das formas de pagamento | Só nos gráficos de "Forma de pagamento", sempre com o nome escrito ao lado |
 
 A paleta padrão do Tailwind está desligada de propósito: só existem as cores acima (veja `src/app/globals.css`). Cor nunca aparece sozinha: sempre vem com ícone e texto.
 
@@ -198,7 +218,7 @@ npm start
 
 1. ✅ Projeto base: estrutura, banco, login, layout com 4 abas, sistema de cores, PWA e dados de exemplo
 2. ✅ Importação OFX/CSV, categorização automática com aprendizado e lançamento manual
-3. Telas Início, Gastos e Ganhos com os cálculos (limite diário, previsão, ranking, semáforo)
+3. ✅ Telas Início, Gastos e Ganhos com os cálculos (limite diário, previsão, ranking, semáforo)
 4. Contas a pagar, notificações push, arquivo .ics e job de lembretes
 5. Relatório mensal
 6. Open Finance com Pluggy

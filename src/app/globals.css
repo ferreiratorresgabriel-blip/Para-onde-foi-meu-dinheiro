@@ -48,13 +48,15 @@
   --color-atrasada-tinta: #5b3cc4;
   --color-atrasada-fundo: #f0ecfd;
 
-  /* Formas de pagamento: só nos gráficos, longe das cores do semáforo e do azul */
-  --color-pix: #11a3a3;
-  --color-credito: #8e44ad;
-  --color-debito: #ee7fac;
-  --color-transferencia: #1f5f6b;
-  --color-boleto: #8d5a2b;
-  --color-saque: #2d2a7a;
+  /* Formas de pagamento: só nos gráficos, longe das cores do semáforo e do azul.
+     Validadas para daltonismo e contraste nesta ordem (Pix, crédito, débito,
+     transferência, boleto, saque); dinheiro e outros ficam em cinza, como contexto. */
+  --color-pix: #00a3a3;
+  --color-credito: #7c4dd6;
+  --color-debito: #e0559a;
+  --color-transferencia: #a0612b;
+  --color-boleto: #5b5fc7;
+  --color-saque: #c05c1c;
   --color-dinheiro: #71717a;
   --color-outros: #c4c4cc;
 }
