@@ -1,7 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, FileUp, Landmark, LogOut, Tags, WandSparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
+import { countUncategorized, learnedRules } from "@/lib/consultas";
+import { accountsOverview } from "@/lib/servicos/bancos";
+import { plural } from "@/lib/texto";
 import { BILL_STATUS_STYLE, INCOME_STYLE, PAYMENT_METHOD_STYLE, TRAFFIC_LIGHT_STYLE, type BillStatus, type TrafficLight } from "@/lib/cores";
 import { logout } from "@/app/entrar/actions";
 import { BillStatusBadge } from "@/components/badges";
@@ -24,9 +28,54 @@ const STATUSES: BillStatus[] = ["a-vencer", "vence-hoje", "atrasada", "paga"];
 
 async function Configuracoes() {
   await requireUser();
+  const [accounts, rules, uncategorized] = await Promise.all([accountsOverview(), learnedRules(), countUncategorized()]);
+  const mismatched = accounts.filter((a) => a.reconciliation?.status === "nao-confere").length;
+  const links: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
+    {
+      href: "/bancos",
+      label: "Bancos e cartões",
+      hint:
+        mismatched > 0
+          ? `${plural(mismatched, "conta não confere", "contas não conferem")} com o banco`
+          : accounts.length > 0
+            ? plural(accounts.length, "conta", "contas")
+            : "Nenhuma conta ainda",
+      icon: Landmark,
+    },
+    { href: "/importar", label: "Importar extrato", hint: "Arquivo OFX ou CSV do banco", icon: FileUp },
+    ...(uncategorized > 0
+      ? [{ href: "/organizar", label: "Organizar", hint: plural(uncategorized, "sem categoria", "sem categoria"), icon: Tags }]
+      : []),
+    {
+      href: "/configuracoes/regras",
+      label: "Regras aprendidas",
+      hint: rules.length > 0 ? plural(rules.length, "regra", "regras") : "Nenhuma ainda",
+      icon: WandSparkles,
+    },
+  ];
+
   return (
     <>
       <PageHeader title="Configurações" />
+
+      <nav aria-label="Seus dados" className="mb-8">
+        <ul className="divide-y divide-linha overflow-hidden rounded-3xl bg-nevoa">
+          {links.map(({ href, label, hint, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href} className="flex items-center gap-3 px-4 py-3.5">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white">
+                  <Icon aria-hidden size={20} />
+                </span>
+                <span className="flex-1">
+                  <span className="block text-base font-bold">{label}</span>
+                  <span className="block text-sm text-texto-2">{hint}</span>
+                </span>
+                <ChevronRight aria-hidden size={20} className="text-texto-2" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <section aria-labelledby="cores" className="space-y-4">
         <h2 id="cores" className="text-xl font-extrabold">O que cada cor quer dizer</h2>

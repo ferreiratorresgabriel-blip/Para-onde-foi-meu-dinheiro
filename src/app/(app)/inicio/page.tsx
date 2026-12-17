@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Settings, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileUp, Plus, Settings, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { summarize } from "@/lib/calculos/resumo";
-import { billsUntil, toSummary, transactionsBetween } from "@/lib/consultas";
+import { billsUntil, cashCoverage, hasAnyTransaction, toSummary, transactionsBetween } from "@/lib/consultas";
 import { billStatus } from "@/lib/contas/status";
 import { BILL_STATUS_STYLE } from "@/lib/cores";
 import { firstDayOfMonth, monthKey, monthName, todayISO } from "@/lib/datas";
@@ -28,12 +28,15 @@ export default function InicioPage() {
 async function Inicio() {
   await requireUser();
   const today = todayISO();
-  const [transactions, bills] = await Promise.all([
+  const [transactions, bills, coverage, hasData] = await Promise.all([
     transactionsBetween(firstDayOfMonth(today), today),
     billsUntil(today, today),
+    cashCoverage(),
+    hasAnyTransaction(),
   ]);
+  if (!hasData) return <FirstSteps />;
 
-  const { incomeCents, expenseCents, balanceCents } = summarize(transactions.map(toSummary));
+  const { incomeCents, expenseCents, balanceCents } = summarize(transactions.map((tx) => toSummary(tx, coverage)));
   const overdue = bills.filter((bill) => billStatus(bill, today) === "atrasada").length;
   const dueToday = bills.filter((bill) => billStatus(bill, today) === "vence-hoje").length;
   const spentShare = incomeCents > 0 ? expenseCents / incomeCents : expenseCents > 0 ? 1 : 0;
@@ -108,5 +111,35 @@ function BillAlert({ overdue, dueToday }: { overdue: number; dueToday: number })
       </span>
       <ChevronRight aria-hidden size={22} />
     </Link>
+  );
+}
+
+/** Primeiro acesso: ainda não há nenhuma movimentação. */
+function FirstSteps() {
+  return (
+    <>
+      <PageHeader subtitle="Boas-vindas" title="Vamos começar" />
+      <p className="text-xl leading-snug">
+        Para mostrar para onde vai o seu dinheiro, o app precisa das suas movimentações.
+      </p>
+      <div className="mt-8 space-y-3">
+        <Link href="/importar" className="flex items-center gap-4 rounded-3xl bg-grafite p-5 text-white">
+          <FileUp aria-hidden size={28} className="shrink-0" />
+          <span className="flex-1">
+            <span className="block text-lg font-bold">Importar extrato</span>
+            <span className="block text-base text-white/80">Arquivo OFX ou CSV do app do banco</span>
+          </span>
+          <ChevronRight aria-hidden size={22} />
+        </Link>
+        <Link href="/novo" className="flex items-center gap-4 rounded-3xl bg-nevoa p-5">
+          <Plus aria-hidden size={28} className="shrink-0" />
+          <span className="flex-1">
+            <span className="block text-lg font-bold">Lançar um gasto em dinheiro</span>
+            <span className="block text-base text-texto-2">Para o que você paga em espécie</span>
+          </span>
+          <ChevronRight aria-hidden size={22} />
+        </Link>
+      </div>
+    </>
   );
 }

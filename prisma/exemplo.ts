@@ -56,6 +56,8 @@ async function main() {
           isTransfer: t.isTransfer ?? false,
           installmentNumber: t.installmentNumber,
           installmentTotal: t.installmentTotal,
+          // Na carteira tudo é lançado à mão pelo "+": a categoria fica travada, como num lançamento real.
+          categoryLocked: t.account === "carteira",
           source: "SEED" as const,
         })),
       });

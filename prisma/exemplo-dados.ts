@@ -225,6 +225,10 @@ export function generateDemoData(today: ISODate): DemoData {
 
     // Saque
     add({ date: dayIn(month, 9), amountCents: -pick([10_000, 15_000, 20_000]), description: "SAQUE BANCO 24H", account: "corrente", paymentMethod: "WITHDRAWAL", category: "saques" });
+
+    // Gastos em dinheiro lançados pelo "+": explicam parte do saque (o resto continua em "Saques")
+    add({ date: dayIn(month, 10), amountCents: -between(3_000, 6_000), description: "Feira", account: "carteira", paymentMethod: "CASH", category: "mercado" });
+    add({ date: dayIn(month, 14), amountCents: -between(1_200, 2_500), description: "Padaria", account: "carteira", paymentMethod: "CASH", category: "alimentacao-fora" });
   });
 
   card(1, { date: dayIn(months[1], 11), amountCents: -8_900, description: "PRESENTE ANIVERSARIO", category: "outros" });

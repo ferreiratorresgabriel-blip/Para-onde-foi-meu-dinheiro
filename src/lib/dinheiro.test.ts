@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBRL, formatBRLWhole, formatPercent, parseBRL } from "./dinheiro";
+import { formatBRL, formatBRLWhole, formatPercent, formatPlainBRL, parseBRL } from "./dinheiro";
 
 // O Intl usa espaço não separável entre "R$" e o número.
 const nb = (text: string) => text.replace(/\u00a0/g, " ");
@@ -44,5 +44,13 @@ describe("parseBRL", () => {
 
   it.each(["", "abc", "12,345", "1,2,3x", "R$", "--5"])("recusa %s", (input) => {
     expect(parseBRL(input)).toBeNull();
+  });
+});
+
+describe("formatPlainBRL", () => {
+  it("preenche campos de valor sem o símbolo, e o resultado volta igual pelo parseBRL", () => {
+    expect(formatPlainBRL(123456)).toBe("1.234,56");
+    expect(formatPlainBRL(-5000)).toBe("-50,00");
+    for (const cents of [0, 5, 123456, -5000, 99999999]) expect(parseBRL(formatPlainBRL(cents))).toBe(cents);
   });
 });

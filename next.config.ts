@@ -29,20 +29,30 @@ const securityHeaders = [
     : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]),
 ];
 
+// Para abrir o servidor de desenvolvimento pelo celular (IP da rede ou túnel).
+// Ex.: HOSTS_DEV_PERMITIDOS="192.168.0.15,meu-tunel.trycloudflare.com"
+const devHosts = (process.env.HOSTS_DEV_PERMITIDOS ?? "")
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
   // Não gerar arquivos de instruções para agentes de IA (AGENTS.md) automaticamente.
   agentRules: false,
   // O indicador do modo dev fica em cima da barra de abas no celular.
   devIndicators: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    serverActions: {
+      // Extratos de até 5 MB (o arquivo vai junto com o formulário).
+      bodySizeLimit: "6mb",
+      // Túneis para testar no celular: em desenvolvimento, os formulários também aceitam esses endereços.
+      allowedOrigins: isDev ? devHosts : [],
+    },
+  },
   cacheComponents: true,
   partialPrefetching: true,
-  // Para abrir o servidor de desenvolvimento pelo celular (IP da rede ou túnel).
-  // Ex.: HOSTS_DEV_PERMITIDOS="192.168.0.15,meu-tunel.trycloudflare.com"
-  allowedDevOrigins: (process.env.HOSTS_DEV_PERMITIDOS ?? "")
-    .split(",")
-    .map((host) => host.trim())
-    .filter(Boolean),
+  allowedDevOrigins: devHosts,
   turbopack: {
     rules: {
       "*.css": {

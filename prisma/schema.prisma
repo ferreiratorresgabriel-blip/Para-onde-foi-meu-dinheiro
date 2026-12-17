@@ -59,10 +59,14 @@ model Account {
   reportedBalanceDate  String?
   /// Identificador no agregador de Open Finance (etapa 6).
   externalId           String?       @unique
+  /// Impressão digital (hash) do banco + número da conta lidos do OFX, para
+  /// reconhecer a conta na próxima importação. O número em si não é guardado.
+  importKey            String?       @unique
   archived             Boolean       @default(false)
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
   transactions         Transaction[]
+  importBatches        ImportBatch[]
 }
 
 enum CategoryKind {
@@ -71,15 +75,55 @@ enum CategoryKind {
 }
 
 model Category {
-  id           Int           @id @default(autoincrement())
-  slug         String        @unique
+  id           Int            @id @default(autoincrement())
+  slug         String         @unique
   name         String
   kind         CategoryKind
   /// Nome do ícone (lucide) usado na interface.
   icon         String
-  sortOrder    Int           @default(0)
+  sortOrder    Int            @default(0)
   transactions Transaction[]
   bills        Bill[]
+  rules        CategoryRule[]
+}
+
+enum Direction {
+  IN // entrada
+  OUT // saída
+}
+
+/// Regra aprendida quando você corrige uma categoria: descrições parecidas
+/// passam a ir direto para a mesma categoria (ou viram transferência).
+model CategoryRule {
+  id         Int       @id @default(autoincrement())
+  /// Descrição simplificada: sem acentos, números e palavras genéricas.
+  pattern    String
+  direction  Direction
+  /// null quando a regra diz que é transferência entre minhas contas.
+  categoryId Int?
+  category   Category? @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  isTransfer Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([pattern, direction])
+}
+
+/// Cada arquivo importado. Apagar a importação apaga as transações dela (desfazer).
+model ImportBatch {
+  id            Int               @id @default(autoincrement())
+  accountId     Int
+  account       Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  source        TransactionSource
+  fileName      String
+  firstDate     String?
+  lastDate      String?
+  importedCount Int
+  skippedCount  Int
+  createdAt     DateTime          @default(now())
+  transactions  Transaction[]
+
+  @@index([accountId])
 }
 
 enum PaymentMethod {
@@ -124,13 +168,23 @@ model Transaction {
   /// Impressão digital da transação, para não importar duplicadas.
   dedupeKey         String?
   notes             String?
+  /// Você escolheu a categoria (ou lançou à mão): as regras automáticas não mexem mais.
+  categoryLocked    Boolean           @default(false)
+  importBatchId     Int?
+  importBatch       ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: Cascade)
+  /// A outra ponta de uma transferência entre minhas contas.
+  transferPeerId    Int?              @unique
+  transferPeer      Transaction?      @relation("TransferPeer", fields: [transferPeerId], references: [id], onDelete: SetNull)
+  transferPeerOf    Transaction?      @relation("TransferPeer")
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
   @@unique([accountId, dedupeKey])
   @@index([date])
   @@index([accountId, date])
+  @@index([accountId, externalId])
   @@index([categoryId, date])
+  @@index([importBatchId])
 }
 
 enum BillKind {

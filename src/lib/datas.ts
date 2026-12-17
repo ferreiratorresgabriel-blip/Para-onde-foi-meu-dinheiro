@@ -113,6 +113,12 @@ export function formatShortDate(date: ISODate): string {
   return `${day} de ${MONTHS_SHORT[month - 1]}.`;
 }
 
+/** "2026-12-17" -> "17 de dezembro de 2026" */
+export function formatLongDate(date: ISODate): string {
+  const { year, month, day } = parts(date);
+  return `${day} de ${MONTHS[month - 1]} de ${year}`;
+}
+
 /** "2026-12-17" -> "qui." */
 export function weekdayShort(date: ISODate): string {
   return `${WEEKDAYS_SHORT[toUTC(date).getUTCDay()]}.`;

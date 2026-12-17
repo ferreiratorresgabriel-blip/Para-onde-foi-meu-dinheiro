@@ -42,6 +42,47 @@ Esqueceu a senha? Rode `npm run senha` no terminal, na pasta do projeto. Isso de
    - **iPhone (Safari):** Compartilhar → Adicionar à Tela de Início. O iPhone só recebe notificações de apps adicionados à tela inicial.
    - **Android (Chrome):** menu ⋮ → Instalar app.
 
+## Como usar
+
+### Importar o extrato do banco ou a fatura do cartão
+
+1. No app ou no site do seu banco, procure **Exportar extrato** e escolha o formato **OFX** (às vezes aparece como "Money" ou "Quicken") ou **CSV**. Para o cartão, exporte a fatura em CSV ou OFX.
+2. No app: **Configurações → Importar extrato** (ou **Bancos e cartões → Importar extrato**) e escolha o arquivo.
+3. Confira a prévia: de qual conta é o arquivo, quantas movimentações são novas, quais são transferências e quais ficaram sem categoria. Toque em **Importar**.
+
+O que o app faz sozinho:
+
+- **Descobre o formato** (OFX ou CSV, separador, formato de data e de valor, acentos) e, na segunda vez, **reconhece a conta** pelo arquivo.
+- **Não duplica nada:** importar o mesmo arquivo duas vezes, ou dois extratos com dias em comum, só traz o que ainda não estava no app. Movimentações só "parecidas" (mesmo valor e dia, descrição diferente) ficam desmarcadas para você decidir.
+- **Fatura do cartão:** se o arquivo mostra as compras como valores positivos, o app inverte os sinais (e avisa). Parcelas ("Parcela 2/6") e estornos são reconhecidos.
+- **Transferências entre as suas contas** não contam como gasto nem como ganho. O app reconhece pagamento de fatura, aplicação e resgate, e liga as duas pontas quando as duas contas estão no app: a saída no banco com o pagamento recebido no cartão, ou um Pix seu para você mesmo (mesmo valor e mesmo nome nos dois lados).
+- **Categoriza** pelo histórico das suas correções e por palavras-chave. O que não reconhecer vai para **Sem categoria**.
+
+Limite de 5 MB por arquivo. Importou o arquivo errado? Em **Bancos e cartões → a conta → Arquivos importados → Desfazer importação**.
+
+**Arquivos de exemplo:** rodando com `npm run dev`, a tela de importar mostra dois links para baixar um extrato OFX e uma fatura CSV fictícios (do "Banco Gama"), bons para testar no celular. Esses links não aparecem na versão de produção.
+
+### Lançar um gasto em dinheiro
+
+Toque no **+**, digite o valor e toque na categoria: pronto, já salvou. Data (hoje, ontem ou outra) e descrição são opcionais. Lançou errado? Toque em **Desfazer** no aviso que aparece embaixo.
+
+O **+** é só para dinheiro vivo. Compras no cartão, Pix e débito chegam pelo extrato.
+
+**Saque e dinheiro não contam duas vezes.** O saque aparece em "Saques" até você lançar o que gastou com aquele dinheiro. Cada gasto em dinheiro "consome" o saque mais antigo dos últimos 60 dias: se você sacou R$ 200 e lançou R$ 50 de feira, ficam R$ 150 em "Saques" e R$ 50 em "Mercado". Por isso um gasto lançado hoje pode diminuir os "Saques" do mês passado.
+
+### Organizar o que ficou sem categoria
+
+Em **Configurações → Organizar** (ou pelo aviso na aba Gastos e pelo botão que aparece depois de importar), cada movimentação sem categoria mostra sugestões. Um toque resolve e o app:
+
+- aplica a mesma categoria às outras movimentações iguais que ele tinha categorizado sozinho (as que você escolheu à mão não mudam);
+- cria uma **regra**, e as próximas iguais já chegam categorizadas.
+
+Para trocar a categoria de qualquer movimentação, abra a movimentação (pela categoria, em Gastos ou Ganhos, ou pela conta, em Bancos e cartões) e escolha outra. As regras ficam em **Configurações → Regras aprendidas**, onde dá para esquecer uma regra. Uma regra de uma palavra só vale quando a descrição **começa** com ela: a regra "eletrônica" pega "ELETRÔNICA CENTRO", mas não "LOJA ELETRÔNICA".
+
+### Conferir o saldo com o banco
+
+Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra hoje. O app confere a conta **saldo inicial + entradas − saídas = saldo atual** e avisa se não bater, mostrando a diferença e o que pode ter causado (um período que faltou importar, algo repetido ou o saldo inicial diferente). Arquivos OFX costumam trazer o saldo, e aí a conferência é automática.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -63,7 +104,7 @@ Esqueceu a senha? Rode `npm run senha` no terminal, na pasta do projeto. Isso de
 | Variável | Obrigatória | Para que serve |
 | --- | --- | --- |
 | `DATABASE_URL` | não | Caminho do banco SQLite. Sem ela, o app usa `file:./dev.db` |
-| `HOSTS_DEV_PERMITIDOS` | não | IPs ou domínios extras que podem abrir o servidor de desenvolvimento (celular na rede, túnel HTTPS), separados por vírgula |
+| `HOSTS_DEV_PERMITIDOS` | não | IPs ou domínios extras que podem abrir o servidor de desenvolvimento e enviar os formulários (celular na rede, túnel HTTPS), separados por vírgula. Só vale no `npm run dev` |
 
 As próximas etapas vão acrescentar as chaves das notificações push (VAPID), o segredo do job de lembretes (`CRON_SECRET`) e as credenciais do Open Finance. Todas ficam só no `.env`, que nunca vai para o git.
 
@@ -84,14 +125,29 @@ scripts/senha.ts      npm run senha
 src/
   app/
     entrar/           login e criação da senha
-    (app)/            telas logadas: inicio, gastos, ganhos, contas, configuracoes, novo
+    (app)/            telas logadas:
+      inicio, gastos, ganhos, contas      as 4 abas
+      novo/           lançar gasto em dinheiro (botão +)
+      importar/       importar extrato OFX/CSV
+      bancos/         contas e cartões, conferência de saldo, desfazer importação
+      organizar/      categorizar o que ficou sem categoria
+      transacao/      detalhe de uma movimentação e troca de categoria
+      categoria/      movimentações de uma categoria no mês
+      configuracoes/  configurações e regras aprendidas
+    api/exemplos/     arquivos de exemplo para testar a importação
     manifest.ts       manifesto do PWA
     globals.css       cores do app (tokens)
-  components/         anel, barra de abas, selos, ícones
+  components/         anel, barra de abas, selos, ícones, partes de formulário
   lib/
     auth/             senha (Argon2id), sessão, bloqueio de tentativas
-    calculos/         regras de soma do mês (com testes)
+    calculos/         regras de soma: resumo do mês, saque x dinheiro,
+                      transferências, conferência de saldo (com testes)
+    categorizacao/    regras aprendidas, palavras-chave e sugestões (com testes)
+    importacao/       leitura de OFX e CSV, bancos conhecidos, duplicatas (com testes)
+    servicos/         gravação no banco: importar, lançar, corrigir categoria
     contas/           status das contas a pagar (com testes)
+    consultas.ts      leituras do banco usadas pelas telas
+    validacao.ts      validação de toda entrada (zod)
     cores.ts          significado de cada cor
     datas.ts          datas no horário de Brasília (com testes)
     dinheiro.ts       valores em R$ (com testes)
@@ -102,7 +158,9 @@ Convenções do código:
 
 - Dinheiro sempre em **centavos** (número inteiro), para não ter erro de arredondamento.
 - Datas de transações e vencimentos guardadas como texto `AAAA-MM-DD`, no horário de Brasília.
-- Transferências entre as suas próprias contas (inclusive o pagamento da fatura do cartão) **não contam** como ganho nem como gasto.
+- Transferências entre as suas próprias contas (inclusive o pagamento da fatura do cartão) **não contam** como ganho nem como gasto. No cartão, contam as compras; o pagamento da fatura é só transferência, e assim nada é contado duas vezes.
+- Estorno em categoria de gasto diminui o gasto daquela categoria; não vira ganho.
+- Cada movimentação guarda data, valor, descrição, banco, conta, forma de pagamento, categoria e de onde veio (extrato, lançamento manual ou exemplo).
 
 ## Cores com significado fixo
 
@@ -139,7 +197,7 @@ npm start
 ## Etapas do projeto
 
 1. ✅ Projeto base: estrutura, banco, login, layout com 4 abas, sistema de cores, PWA e dados de exemplo
-2. Importação OFX/CSV, categorização automática com aprendizado e lançamento manual
+2. ✅ Importação OFX/CSV, categorização automática com aprendizado e lançamento manual
 3. Telas Início, Gastos e Ganhos com os cálculos (limite diário, previsão, ranking, semáforo)
 4. Contas a pagar, notificações push, arquivo .ics e job de lembretes
 5. Relatório mensal

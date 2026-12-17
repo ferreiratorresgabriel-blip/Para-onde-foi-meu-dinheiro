@@ -12,6 +12,8 @@ const brlWhole = new Intl.NumberFormat("pt-BR", {
 
 const percent = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
 
+const plain = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 /** 123456 -> "R$ 1.234,56" */
 export function formatBRL(cents: number): string {
   return brl.format(cents / 100);
@@ -20,6 +22,11 @@ export function formatBRL(cents: number): string {
 /** Para números grandes de destaque, sem centavos: 123456 -> "R$ 1.235" */
 export function formatBRLWhole(cents: number): string {
   return brlWhole.format(Math.round(cents / 100));
+}
+
+/** Para preencher um campo de valor: 123456 -> "1.234,56" (sem "R$") */
+export function formatPlainBRL(cents: number): string {
+  return plain.format(cents / 100);
 }
 
 /** 0.35 -> "35%" */

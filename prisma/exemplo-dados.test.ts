@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { allocateCash } from "../src/lib/calculos/dinheiro-vivo";
 import { billStatus } from "../src/lib/contas/status";
 import { generateDemoData } from "./exemplo-dados";
 
@@ -45,5 +46,14 @@ describe("dados de exemplo", () => {
       const payment = data.transactions.find((t) => t.date === bill.paidDate && t.amountCents === -bill.amountCents);
       expect(payment, bill.name).toBeDefined();
     }
+  });
+
+  it("os gastos em dinheiro da carteira são explicados pelos saques, sem contar duas vezes", () => {
+    const toMovement = (t: (typeof data.transactions)[number], id: number) => ({ id, date: t.date, amountCents: -t.amountCents });
+    const withdrawals = data.transactions.filter((t) => t.paymentMethod === "WITHDRAWAL").map(toMovement);
+    const cash = data.transactions.filter((t) => t.account === "carteira").map((t, i) => toMovement(t, 1000 + i));
+    expect(cash.length).toBeGreaterThan(0);
+    const covered = [...allocateCash(withdrawals, cash).values()].reduce((sum, cents) => sum + cents, 0);
+    expect(covered).toBe(cash.reduce((sum, t) => sum + t.amountCents, 0));
   });
 });

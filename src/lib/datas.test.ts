@@ -7,6 +7,7 @@ import {
   daysBetween,
   daysInMonth,
   firstDayOfMonth,
+  formatLongDate,
   formatShortDate,
   isISODate,
   lastDayOfMonth,
@@ -57,5 +58,12 @@ describe("datas", () => {
     expect(monthName("2026-03", true)).toBe("março de 2026");
     expect(formatShortDate("2026-12-17")).toBe("17 de dez.");
     expect(weekdayShort("2026-12-17")).toBe("qui.");
+  });
+});
+
+describe("formatLongDate", () => {
+  it("escreve a data por extenso", () => {
+    expect(formatLongDate("2026-12-17")).toBe("17 de dezembro de 2026");
+    expect(formatLongDate("2027-03-01")).toBe("1 de março de 2027");
   });
 });
