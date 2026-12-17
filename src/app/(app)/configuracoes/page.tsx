@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, FileChartColumn, FileUp, Landmark, LogOut, Tags, WandSparkles, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileChartColumn, FileUp, Landmark, LogOut, Sparkles, Tags, WandSparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { countUncategorized, learnedRules } from "@/lib/consultas";
 import { db } from "@/lib/db";
 import { monthName, todayISO } from "@/lib/datas";
 import { lastClosedMonth } from "@/lib/relatorio/aviso";
 import { loadThresholds } from "@/lib/servicos/analise";
+import { advisorEnabled } from "@/lib/servicos/conselheiro";
 import { accountsOverview } from "@/lib/servicos/bancos";
 import { pushDeviceCount, pushPublicKey } from "@/lib/servicos/push";
 import { plural } from "@/lib/texto";
@@ -36,16 +37,23 @@ const STATUSES: BillStatus[] = ["a-vencer", "vence-hoje", "atrasada", "paga"];
 
 async function Configuracoes() {
   await requireUser();
-  const [accounts, rules, uncategorized, thresholds, setting, devices] = await Promise.all([
+  const [accounts, rules, uncategorized, thresholds, setting, devices, aiOn] = await Promise.all([
     accountsOverview(),
     learnedRules(),
     countUncategorized(),
     loadThresholds(),
     db.setting.findUnique({ where: { id: 1 }, select: { reminderHour: true, defaultRemindDaysBefore: true } }),
     pushDeviceCount(),
+    advisorEnabled(),
   ]);
   const mismatched = accounts.filter((a) => a.reconciliation?.status === "nao-confere").length;
   const links: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
+    {
+      href: "/conselheiro",
+      label: "Conselheiro",
+      hint: aiOn ? "Análise do dia e perguntas, com a Claude" : "Desligado: veja como ligar a Claude",
+      icon: Sparkles,
+    },
     {
       href: "/relatorio",
       label: "Relatório do mês",

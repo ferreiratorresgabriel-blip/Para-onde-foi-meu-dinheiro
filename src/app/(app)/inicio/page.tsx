@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileChartColumn, FileUp, Plus, Settings, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileChartColumn, FileUp, Plus, Settings, Sparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { pickVillain } from "@/lib/calculos/mes";
 import { allCategories, billsUntil, hasAnyTransaction } from "@/lib/consultas";
@@ -63,9 +63,18 @@ async function Inicio() {
         subtitle="Seu mês de"
         title={capitalize(monthName(monthKey(today)))}
         action={
-          <Link href="/configuracoes" aria-label="Configurações" className="flex size-12 items-center justify-center rounded-full bg-nevoa">
-            <Settings aria-hidden size={22} />
-          </Link>
+          <div className="flex shrink-0 gap-2">
+            <Link
+              href="/conselheiro"
+              aria-label="Conselheiro: análise da Claude"
+              className="flex size-12 items-center justify-center rounded-full bg-grafite text-white"
+            >
+              <Sparkles aria-hidden size={22} />
+            </Link>
+            <Link href="/configuracoes" aria-label="Configurações" className="flex size-12 items-center justify-center rounded-full bg-nevoa">
+              <Settings aria-hidden size={22} />
+            </Link>
+          </div>
         }
       />
 

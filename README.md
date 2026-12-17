@@ -43,6 +43,27 @@ Esqueceu a senha? Rode `npm run senha` no terminal, na pasta do projeto. Isso de
    - **Android (Chrome):** menu ⋮ → Instalar app.
 4. Para os lembretes: rode `npm run chaves` uma vez no computador (veja [Lembretes no celular](#lembretes-no-celular)), reinicie o `npm run dev`, abra o app instalado e toque em **Ativar lembretes** na aba Contas.
 
+## Ligar o conselheiro (Claude)
+
+O [conselheiro](#conselheiro-com-a-claude) usa a API da Claude, da Anthropic. É opcional: sem ele, o resto do app funciona igual. A API usa uma conta do **Console da Claude**, que é separada da assinatura do claude.ai e tem cobrança própria (os planos Max, Ultra e Team incluem créditos de API).
+
+**No seu computador, o mais simples é entrar pelo navegador**, sem criar chave:
+
+1. Instale a ferramenta de linha de comando `ant`:
+   - macOS: `brew install anthropics/tap/ant`
+   - com o Go instalado: `go install github.com/anthropics/anthropic-cli/v2/cmd/ant@latest`
+   - Linux: o comando da página de início rápido da CLI, em platform.claude.com
+2. Rode `ant auth login` e entre com a sua conta do Console.
+3. Reinicie o app (`npm run dev`).
+
+> Se você usa o **Claude Code** no mesmo computador e ele avisar que o `/login` dele está expirando ou terminou, rode `/login` no Claude Code antes. Senão, o Claude Code pode passar a usar o login do `ant` sem perguntar, mandando a conversa para a organização do Console e cobrando por lá.
+
+**Num servidor, ou se preferir uma chave:** crie uma em https://platform.claude.com/keys/api-keys, cole no `.env` em `ANTHROPIC_API_KEY` e reinicie o app. No servidor, use sempre a chave (não copie o login do seu computador).
+
+Para conferir, abra **Configurações → Conselheiro**: "Desligado: veja como ligar a Claude" quer dizer que o app não achou nem a chave nem o login.
+
+**Quanto custa:** o app usa o modelo Claude Opus 5.5 (US$ 4 por milhão de tokens de entrada e US$ 20 por milhão de saída, no preço de dezembro de 2026). Uma análise do dia usa alguns milhares de tokens e costuma ficar entre US$ 0,05 e US$ 0,15; uma pergunta, alguns centavos de dólar. O app limita a 6 análises e 30 perguntas por dia.
+
 ## Como usar
 
 ### Importar o extrato do banco ou a fatura do cartão
@@ -145,6 +166,22 @@ Embaixo dos cartões, **Por que não sobrou dinheiro** (ou **Por que sobrou pouc
 
 **PDF:** o botão de baixar, no topo, gera o relatório completo para guardar ou imprimir (com a tabela de todas as categorias). Use **‹ mês** para ver os relatórios dos meses anteriores. O mês que ainda está em andamento não tem relatório: ele fica no Início e nas abas.
 
+### Conselheiro com a Claude
+
+Toque no botão de estrelinhas no topo do **Início** (ou em **Configurações → Conselheiro**). Na primeira vez do dia, a Claude lê os seus números e escreve a **análise de hoje** (pode levar até dois minutos):
+
+- uma frase de como o mês está, com o número mais importante;
+- **O que eu vi**: até 4 observações, do que mais pesa no fim do mês para o que menos pesa, marcadas como "indo bem", "atenção" ou "dica";
+- **Para os próximos 7 dias**: até 3 ações concretas, com quanto cada uma deixa no bolso quando dá para calcular.
+
+Embaixo, em **Pergunte sobre o seu dinheiro**, você conversa com ela ("Dá para pagar as contas e ainda sair no sábado?"), com 3 perguntas sugeridas para começar. A conversa fica guardada até você tocar em **Apagar a conversa**.
+
+- A análise fica pronta para o dia todo. Se os seus números mudarem depois (um extrato importado, um gasto lançado, uma conta paga), aparece **Analisar de novo**.
+- Limites por dia: 6 análises e 30 perguntas. Análises e conversas com mais de 60 dias são apagadas.
+- **O que a Claude recebe** (no fim da tela) mostra exatamente o resumo que vai para ela: os totais do mês, as categorias com o semáforo, as formas de pagamento, de onde veio o dinheiro, os meses anteriores, as assinaturas, os gastinhos frequentes, juros e tarifas, as contas a pagar dos próximos 30 dias e o último relatório do mês. Das assinaturas e dos gastinhos vai só o nome curto do lugar (como "Padaria"). Não vão as descrições das movimentações, nomes de quem recebeu ou mandou Pix, nomes de bancos, números de conta, saldos nem a sua senha.
+- Se a Claude recusar um pedido pelas regras de segurança dela, a própria API tenta de novo num modelo de resgate (o recurso de *fallbacks* da Anthropic, já ligado no app), e a resposta chega normalmente.
+- A Claude usa só os números do app e não recomenda bancos, investimentos ou produtos específicos.
+
 ## Como o app calcula
 
 - **Semáforo**: o gasto é comparado com a **sua média** dos últimos 3 meses completos (ou os que existirem), sempre **até o mesmo dia do mês**: no dia 10, o que você gastou até o dia 10 contra o que costuma gastar até o dia 10. Abaixo de 90% da média é verde, entre 90% e 110% é amarelo, acima de 110% é vermelho (os limites são ajustáveis). No primeiro mês tudo fica cinza: "Ainda estou aprendendo seu padrão". Vale para o anel, o total, cada categoria e o limite do dia. "Sem categoria" fica de fora da comparação.
@@ -188,6 +225,7 @@ Embaixo dos cartões, **Por que não sobrou dinheiro** (ou **Por que sobrou pouc
 | `CRON_SECRET` | não | Senha da rota `/api/cron`, para um agendador de fora rodar as tarefas (mínimo 16 caracteres). Sem ela, a rota fica desligada |
 | `INTERVALO_TAREFAS_MINUTOS` | não | De quantos em quantos minutos o app confere os lembretes (1 a 60; padrão 5) |
 | `TAREFAS_AUTOMATICAS` | não | `desligadas` para o app não rodar as tarefas sozinho (quando só o `/api/cron` deve rodá-las) |
+| `ANTHROPIC_API_KEY` | para o conselheiro | Chave da API da Claude, criada em https://platform.claude.com/keys/api-keys. Não precisa se você entrou com `ant auth login` no computador do app. Sem chave nem login, o conselheiro fica desligado e o resto funciona |
 
 A etapa 6 acrescenta as credenciais do Open Finance. Todas as chaves ficam só no `.env`, que nunca vai para o git.
 
@@ -221,6 +259,7 @@ src/
       categoria/      movimentações de uma categoria no mês
       contas/         lista, calendário, cadastro, detalhe e .ics das contas a pagar
       relatorio/      relatório do mês (cartões) e o PDF
+      conselheiro/    análise do dia e perguntas, com a Claude
       configuracoes/  configurações, lembretes e regras aprendidas
     api/exemplos/     arquivos de exemplo para testar a importação
     api/cron/         tarefas automáticas para um agendador de fora (com CRON_SECRET)
@@ -238,7 +277,8 @@ src/
     importacao/       leitura de OFX e CSV, bancos conhecidos, duplicatas (com testes)
     servicos/         leitura e gravação no banco: importar, lançar, corrigir
                       categoria, análise do mês, contas a pagar, notificações,
-                      lembretes, relatório do mês e tarefas automáticas
+                      lembretes, relatório do mês, conselheiro e tarefas
+                      automáticas
     contas/           contas a pagar (com testes): status, quando lembrar,
                       baixa automática, sugestões, calendário, cobertura da
                       semana, lista e arquivo .ics
@@ -246,6 +286,8 @@ src/
                       semáforo, contas em dia, "por que não sobrou", cortes
                       sugeridos, aviso do dia 1º e o PDF
     pdf/              gerador de PDF simples, sem dependências (com testes)
+    ia/               conselheiro com a Claude (com testes): o resumo dos números
+                      que vai para a IA, os pedidos à API, as respostas e os erros
     config.ts         lê as chaves do .env (sem nunca mostrar os valores)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
@@ -288,6 +330,7 @@ A paleta padrão do Tailwind está desligada de propósito: só existem as cores
 - Cabeçalhos de segurança (CSP, `X-Frame-Options`, `nosniff`) configurados em `next.config.ts`.
 - Notificações: o conteúdo vai criptografado até o aparelho (padrão Web Push). O servidor só guarda o endereço e as chaves públicas de cada aparelho que ativou; aparelhos que saíram são apagados sozinhos.
 - Os botões da notificação só funcionam com a sessão do app, da própria origem e em JSON. A rota `/api/cron` exige a `CRON_SECRET` (comparada em tempo constante) e fica desligada sem ela.
+- Conselheiro: a Claude recebe só o resumo que aparece em "O que a Claude recebe" (totais e rótulos curtos), marcado como dado para que nada escrito nele vire instrução. A chave da API fica só no `.env`; quando a API falha, o log mostra só o motivo e o código HTTP, nunca a pergunta, a resposta ou os números.
 
 ## Produção
 
@@ -304,6 +347,7 @@ npm start
   ```bash
   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://seu-endereco/api/cron
   ```
+- **Conselheiro:** no servidor, use `ANTHROPIC_API_KEY` no `.env` (veja [Ligar o conselheiro](#ligar-o-conselheiro-claude)).
 - Depois de atualizar o código: `npm install`, `npm run db:deploy` (aplica as migrações novas) e reinicie o app.
 
 ## Etapas do projeto
@@ -314,6 +358,8 @@ npm start
 4. ✅ Contas a pagar, notificações push, arquivo .ics e lembretes automáticos
 5. ✅ Relatório do mês com cartões, "por que não sobrou dinheiro", cortes sugeridos, PDF e aviso no dia 1º
 6. Open Finance com Pluggy
+
+Extra: ✅ Conselheiro com a Claude: análise do dia e perguntas sobre o seu dinheiro.
 
 ## Notas para quem for mexer no código
 

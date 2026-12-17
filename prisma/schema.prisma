@@ -260,3 +260,44 @@ model DismissedBillSuggestion {
   key       String   @id
   createdAt DateTime @default(now())
 }
+
+/// Análise do dia feita pela IA (Claude). Guarda o resumo que foi enviado, para as
+/// perguntas seguintes usarem exatamente os mesmos números.
+model Advice {
+  id           Int             @id @default(autoincrement())
+  /// AAAA-MM do mês analisado.
+  month        String
+  /// AAAA-MM-DD em que a análise foi feita.
+  day          String
+  /// Impressão digital do resumo: muda quando algum número muda.
+  fingerprint  String
+  /// O resumo enviado (só totais e rótulos curtos, nunca descrições de transações).
+  summary      String
+  /// A análise em JSON (validada com zod).
+  content      String
+  /// Modelo que respondeu.
+  model        String
+  inputTokens  Int             @default(0)
+  outputTokens Int             @default(0)
+  createdAt    DateTime        @default(now())
+  messages     AdviceMessage[]
+
+  @@index([day])
+  @@index([month, id])
+}
+
+/// Perguntas sobre uma análise e as respostas da IA.
+model AdviceMessage {
+  id        Int      @id @default(autoincrement())
+  adviceId  Int
+  advice    Advice   @relation(fields: [adviceId], references: [id], onDelete: Cascade)
+  /// "user" (pergunta) ou "assistant" (resposta).
+  role      String
+  content   String
+  /// AAAA-MM-DD (para o limite de perguntas por dia).
+  day       String
+  createdAt DateTime @default(now())
+
+  @@index([adviceId, id])
+  @@index([day])
+}

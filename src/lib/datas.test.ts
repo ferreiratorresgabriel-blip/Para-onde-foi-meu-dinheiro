@@ -9,6 +9,7 @@ import {
   firstDayOfMonth,
   formatLongDate,
   formatShortDate,
+  formatTime,
   isISODate,
   lastDayOfMonth,
   monthKey,
@@ -65,5 +66,14 @@ describe("formatLongDate", () => {
   it("escreve a data por extenso", () => {
     expect(formatLongDate("2026-12-17")).toBe("17 de dezembro de 2026");
     expect(formatLongDate("2027-03-01")).toBe("1 de março de 2027");
+  });
+});
+
+describe("formatTime", () => {
+  it("mostra a hora de Brasília do jeito que se fala", () => {
+    expect(formatTime(new Date("2026-12-17T12:05:00Z"))).toBe("9h05");
+    expect(formatTime(new Date("2026-12-17T17:30:00Z"))).toBe("14h30");
+    expect(formatTime(new Date("2026-12-18T02:59:00Z"))).toBe("23h59");
+    expect(formatTime(new Date("2026-12-18T03:00:00Z"))).toBe("0h00");
   });
 });

@@ -52,6 +52,19 @@ export function todayISO(now: Date = new Date()): ISODate {
   return formatted; // en-CA já usa AAAA-MM-DD
 }
 
+/** Hora de um instante em Brasília, do jeito que se fala: "9h05", "14h30". */
+export function formatTime(instant: Date): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+  return `${hour}h${minute}`;
+}
+
 /** Hora atual (0 a 23) em Brasília. */
 export function currentHourInBrazil(now: Date = new Date()): number {
   const hour = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(now);

@@ -30,6 +30,13 @@ const FLEXIBLE_SLUGS = new Set(["alimentacao-fora", "lazer", "compras", "mercado
 const FEE_WORDS =
   /\b(juros|iof|multa|mora|encargos?|tarifas?|tar|anuidade|cheque especial|limite especial|rotativo|pacote de servicos|cesta de servicos|manutencao de conta)\b/;
 
+/** Quanto saiu em juros e tarifas do banco (na categoria "Dívidas e juros"). */
+export function bankFeesCents(transactions: AnalysisTx[], debtsCategoryId: number): number {
+  return transactions
+    .filter((tx) => tx.categoryId === debtsCategoryId && sideOf(tx) === "expense" && FEE_WORDS.test(normalizeText(tx.description)))
+    .reduce((sum, tx) => sum + sideAmount(tx), 0);
+}
+
 export type ReportCategoryInfo = { id: number; slug: string; name: string; icon: string };
 export type ReportBillInput = { id: number; name: string; amountCents: number; dueDate: ISODate; paidDate: ISODate | null };
 
@@ -337,9 +344,7 @@ function pickSuggestions(report: Omit<MonthlyReport, "advice">, input: ReportInp
 
   const debts = categories.find((category) => category.slug === "dividas-juros");
   if (debts) {
-    const feesCents = analysis.transactions
-      .filter((tx) => tx.categoryId === debts.id && sideOf(tx) === "expense" && FEE_WORDS.test(normalizeText(tx.description)))
-      .reduce((sum, tx) => sum + sideAmount(tx), 0);
+    const feesCents = bankFeesCents(analysis.transactions, debts.id);
     if (feesCents >= MIN_SAVINGS_CENTS) {
       candidates.push({
         key: "juros",
