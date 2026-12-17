@@ -39,8 +39,9 @@ Esqueceu a senha? Rode `npm run senha` no terminal, na pasta do projeto. Isso de
 1. Instale o [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) e rode `cloudflared tunnel --url http://localhost:3000`.
 2. Ele mostra um endereço `https://algo.trycloudflare.com`. Coloque o domínio em `HOSTS_DEV_PERMITIDOS` e reinicie o `npm run dev`.
 3. Abra o endereço no celular e instale:
-   - **iPhone (Safari):** Compartilhar → Adicionar à Tela de Início. O iPhone só recebe notificações de apps adicionados à tela inicial.
+   - **iPhone (Safari):** Compartilhar → Adicionar à Tela de Início. O iPhone só recebe notificações de apps adicionados à tela inicial (iOS 16.4 ou mais novo).
    - **Android (Chrome):** menu ⋮ → Instalar app.
+4. Para os lembretes: rode `npm run chaves` uma vez no computador (veja [Lembretes no celular](#lembretes-no-celular)), reinicie o `npm run dev`, abra o app instalado e toque em **Ativar lembretes** na aba Contas.
 
 ## Como usar
 
@@ -85,11 +86,44 @@ Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra h
 
 ### Entender o seu mês
 
-- **Início**: o anel mostra quanto **sobrou** (ou faltou) no mês até agora, na cor do semáforo. Embaixo dele, o que entrou (azul) e o que saiu, quanto você **pode gastar hoje**, como o mês fecha **no ritmo atual** e o **maior vilão do mês**. Se houver conta atrasada ou vencendo hoje, um aviso aparece no topo.
+- **Início**: o anel mostra quanto **sobrou** (ou faltou) no mês até agora, na cor do semáforo. Embaixo dele, o que entrou (azul) e o que saiu, quanto você **pode gastar hoje**, como o mês fecha **no ritmo atual** e o **maior vilão do mês**. Se houver conta atrasada ou vencendo hoje (ou se o saldo não cobrir as contas da semana), um aviso aparece no topo.
 - **Gastos**: a frase do topo diz onde foi a maior parte do dinheiro. A rosca mostra cada categoria; toque numa fatia para ver o valor e abrir as movimentações (da maior para a menor). Na lista, cada categoria tem valor, % do total, a comparação com o mês anterior e a cor do semáforo com uma frase curta. Em **Forma de pagamento** aparecem Pix, crédito, débito, boleto, saque etc. Mais abaixo ficam as **assinaturas** (quanto custam por mês e por ano) e os **gastinhos** que se repetem.
 - **Ganhos**: quanto entrou no mês, de onde veio (salário, Pix recebido, rendimentos...) e as colunas dos últimos 6 meses, sempre em azul.
 - Use os botões **‹ mês** e **mês ›** para ver meses anteriores.
 - O semáforo pode ser ajustado em **Configurações → O que cada cor quer dizer → Ajustar quando muda de cor**.
+
+### Contas a pagar
+
+Na aba **Contas**:
+
+- No topo, quanto vence nos **próximos 7 dias** e **até o fim do mês** (sempre somando as atrasadas).
+- O **calendário dos próximos 30 dias**: os dias pintados têm conta (laranja = vence hoje, cinza = a vencer, azul = paga) e, à direita, o total de cada semana. Tocar num dia leva até a conta na lista.
+- A **lista por data**: atrasadas primeiro (roxo, com ícone de alerta), depois cada dia. Cada conta tem o botão **Marcar como paga**, com **Desfazer** no aviso que aparece.
+- Se o saldo de hoje (conta corrente, poupança e dinheiro), menos o que você costuma gastar em 7 dias, não paga as contas da semana, aparece o aviso **"O saldo pode não cobrir as contas da semana"** (também no Início e, com os lembretes ligados, como notificação a cada 3 dias no máximo).
+
+**Cadastrar** (botão **Nova conta**): nome, valor, vencimento, se **repete todo mês** e quando **avisar** (no dia, 1, 2, 3, 5 ou 7 dias antes, ou não avisar). Se o nome tiver "fatura" ou "cartão", o app já marca **É a fatura de um cartão**: a fatura não entra no "pode gastar hoje", porque as compras do cartão já contaram como gasto.
+
+O que o app faz sozinho:
+
+- **Baixa automática:** ao importar um extrato, o app procura o pagamento de cada conta em aberto (valor parecido, perto do vencimento, nome ou descrição parecidos) e marca como paga. Depois da primeira vez ele aprende como aquele pagamento aparece no extrato.
+- **Conta do mês seguinte:** quando uma conta que se repete é paga (à mão ou pela baixa automática), a do mês seguinte entra na lista, no mesmo dia do mês (uma conta do dia 31 vira dia 28 em fevereiro e volta para 31 depois).
+- **"Parece conta fixa":** pagamentos por boleto, Pix, transferência ou débito automático que aparecem todo mês, perto do mesmo dia e com valor parecido, viram sugestão. **Cadastrar** cria a conta que se repete; **Não é conta** faz a sugestão sumir de vez.
+
+Em cada conta: **Marcar como paga** (ou **Desfazer pagamento**), **Lembrar mais tarde**, **Editar**, **Apagar** e **Pôr na agenda**: um arquivo `.ics` para a agenda do celular (com alarme no dia e com a antecedência escolhida, repetindo todo mês) ou o link para o Google Agenda.
+
+### Lembretes no celular
+
+1. No computador, na pasta do projeto: `npm run chaves`. Ele cria as chaves das notificações (`VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY`) e a `CRON_SECRET` direto no `.env`, sem mostrar os valores. Ponha seu e-mail em `VAPID_SUBJECT` (`mailto:voce@seuemail.com`): o serviço de notificações da Apple exige um contato válido.
+2. Reinicie o app.
+3. No celular, abra o app **pelo endereço com HTTPS** (veja [Testar no celular](#testar-no-celular)). No iPhone, **instale na tela de início primeiro** e abra pelo ícone.
+4. Na aba **Contas**, toque em **Ativar lembretes** e aceite o pedido do celular. Em **Configurações → Lembretes das contas** dá para mandar um teste, desativar e mudar a hora.
+
+Como os lembretes funcionam:
+
+- Para cada conta: um aviso com a antecedência escolhida (1 dia antes, por padrão), outro **no dia** e, se não for paga, **um por dia** até você pagar ou adiar. Sempre a partir das **8h** (horário de Brasília, ajustável) e nunca depois das 22h.
+- No aviso, **Já paguei** marca a conta como paga e **Lembrar mais tarde** segura os avisos daquela conta por 3 horas. No iPhone esses botões não aparecem na notificação: tocar nela abre a conta com os mesmos dois botões.
+- O app confere os lembretes **a cada 5 minutos** enquanto estiver rodando (dá para mudar em `INTERVALO_TAREFAS_MINUTOS`). Se o computador ou servidor estiver desligado, os avisos saem quando ele voltar.
+- Não quer notificação? Use **Pôr na agenda** em cada conta: a agenda do celular avisa sozinha.
 
 ## Como o app calcula
 
@@ -97,6 +131,7 @@ Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra h
 - **Hoje você pode gastar** = dinheiro livre ÷ dias que faltam no mês (contando hoje). Dinheiro livre = o que entrou + o salário que costuma cair e ainda não caiu − o que já saiu − as contas a pagar do mês que ainda estão em aberto. A fatura do cartão não entra nessa conta: as compras dela já contaram como gasto no dia em que foram feitas.
 - **No ritmo atual** = dinheiro livre − (gasto médio por dia no mês × dias que faltam). O gasto por dia não inclui o pagamento de contas cadastradas, que já estão separadas.
 - **Maior vilão do mês** = a categoria que mais passou da sua média até hoje. Se nenhuma passou, é a categoria onde mais saiu dinheiro.
+- **O saldo cobre a semana?** Saldo previsto = saldo de hoje nas contas corrente, poupança e dinheiro − (gasto médio por dia no mês que sai da conta × 7). As compras no cartão ficam de fora, porque só saem da conta quando a fatura é paga, e a fatura já está nas contas. Se as contas em aberto dos próximos 7 dias (com as atrasadas) passam do saldo previsto, o app avisa quanto falta.
 
 ## Comandos
 
@@ -113,6 +148,7 @@ Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra h
 | `npm run db:exemplo` | Preenche com dados fictícios de exemplo |
 | `npm run db:reset` | Apaga o banco e recria do zero (cuidado: apaga tudo) |
 | `npm run senha` | Define ou troca a senha do app |
+| `npm run chaves` | Cria no `.env` as chaves das notificações e a `CRON_SECRET` (só as que faltam; nunca mostra os valores) |
 
 ## Variáveis do `.env`
 
@@ -120,8 +156,13 @@ Em **Bancos e cartões → a conta**, digite o saldo que o app do banco mostra h
 | --- | --- | --- |
 | `DATABASE_URL` | não | Caminho do banco SQLite. Sem ela, o app usa `file:./dev.db` |
 | `HOSTS_DEV_PERMITIDOS` | não | IPs ou domínios extras que podem abrir o servidor de desenvolvimento e enviar os formulários (celular na rede, túnel HTTPS), separados por vírgula. Só vale no `npm run dev` |
+| `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` | para os lembretes | Chaves das notificações push. Crie com `npm run chaves`. Sem elas o app funciona, só não manda notificação |
+| `VAPID_SUBJECT` | recomendada | Contato do dono do app para os serviços de notificação, como `mailto:voce@seuemail.com` |
+| `CRON_SECRET` | não | Senha da rota `/api/cron`, para um agendador de fora rodar as tarefas (mínimo 16 caracteres). Sem ela, a rota fica desligada |
+| `INTERVALO_TAREFAS_MINUTOS` | não | De quantos em quantos minutos o app confere os lembretes (1 a 60; padrão 5) |
+| `TAREFAS_AUTOMATICAS` | não | `desligadas` para o app não rodar as tarefas sozinho (quando só o `/api/cron` deve rodá-las) |
 
-As próximas etapas vão acrescentar as chaves das notificações push (VAPID), o segredo do job de lembretes (`CRON_SECRET`) e as credenciais do Open Finance. Todas ficam só no `.env`, que nunca vai para o git.
+A etapa 6 acrescenta as credenciais do Open Finance. Todas as chaves ficam só no `.env`, que nunca vai para o git.
 
 ## Como o app está organizado
 
@@ -134,9 +175,12 @@ prisma/
   exemplo-dados.ts    gerador dos dados fictícios (testado)
   exemplo.ts          npm run db:exemplo
 public/
-  sw.js               service worker (PWA e, na etapa 4, notificações)
+  sw.js               service worker: instalação do app e notificações
+                      (botões "Já paguei" e "Lembrar mais tarde")
   icons/              ícones do app
-scripts/senha.ts      npm run senha
+scripts/
+  senha.ts            npm run senha
+  chaves.ts           npm run chaves
 src/
   app/
     entrar/           login e criação da senha
@@ -148,8 +192,11 @@ src/
       organizar/      categorizar o que ficou sem categoria
       transacao/      detalhe de uma movimentação e troca de categoria
       categoria/      movimentações de uma categoria no mês
-      configuracoes/  configurações e regras aprendidas
+      contas/         lista, calendário, cadastro, detalhe e .ics das contas a pagar
+      configuracoes/  configurações, lembretes e regras aprendidas
     api/exemplos/     arquivos de exemplo para testar a importação
+    api/cron/         tarefas automáticas para um agendador de fora (com CRON_SECRET)
+    api/lembretes/    botões da notificação (precisa estar logado)
     manifest.ts       manifesto do PWA
     globals.css       cores do app (tokens)
   components/         anel, barra de abas, selos, ícones, partes de formulário
@@ -162,8 +209,12 @@ src/
     categorizacao/    regras aprendidas, palavras-chave e sugestões (com testes)
     importacao/       leitura de OFX e CSV, bancos conhecidos, duplicatas (com testes)
     servicos/         leitura e gravação no banco: importar, lançar, corrigir
-                      categoria, carregar a análise do mês
-    contas/           status das contas a pagar (com testes)
+                      categoria, análise do mês, contas a pagar, notificações,
+                      lembretes e tarefas automáticas
+    contas/           contas a pagar (com testes): status, quando lembrar,
+                      baixa automática, sugestões, calendário, cobertura da
+                      semana, lista e arquivo .ics
+    config.ts         lê as chaves do .env (sem nunca mostrar os valores)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
     cores.ts          significado de cada cor
@@ -171,6 +222,7 @@ src/
     datas.ts          datas no horário de Brasília (com testes)
     dinheiro.ts       valores em R$ (com testes)
   proxy.ts            manda para o login quem não está logado
+  instrumentation.ts  liga as tarefas automáticas quando o servidor começa
 ```
 
 Convenções do código:
@@ -202,6 +254,8 @@ A paleta padrão do Tailwind está desligada de propósito: só existem as cores
 - Todas as telas e ações conferem a sessão no servidor; o `proxy.ts` só faz o primeiro filtro.
 - Entradas validadas com zod. Nada de senha ou dado financeiro nos logs.
 - Cabeçalhos de segurança (CSP, `X-Frame-Options`, `nosniff`) configurados em `next.config.ts`.
+- Notificações: o conteúdo vai criptografado até o aparelho (padrão Web Push). O servidor só guarda o endereço e as chaves públicas de cada aparelho que ativou; aparelhos que saíram são apagados sozinhos.
+- Os botões da notificação só funcionam com a sessão do app, da própria origem e em JSON. A rota `/api/cron` exige a `CRON_SECRET` (comparada em tempo constante) e fica desligada sem ela.
 
 ## Produção
 
@@ -213,13 +267,19 @@ npm start
 - Precisa de HTTPS (o cookie de sessão é `Secure` em produção).
 - O SQLite é um arquivo: use um servidor com disco permanente (VPS, ou Railway/Fly com volume). Plataformas sem disco permanente, como a Vercel, não servem.
 - Backup = copiar o arquivo do banco (`dev.db` ou o que estiver em `DATABASE_URL`).
+- **Tarefas automáticas** (lembretes): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
+
+  ```bash
+  curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://seu-endereco/api/cron
+  ```
+- Depois de atualizar o código: `npm install`, `npm run db:deploy` (aplica as migrações novas) e reinicie o app.
 
 ## Etapas do projeto
 
 1. ✅ Projeto base: estrutura, banco, login, layout com 4 abas, sistema de cores, PWA e dados de exemplo
 2. ✅ Importação OFX/CSV, categorização automática com aprendizado e lançamento manual
 3. ✅ Telas Início, Gastos e Ganhos com os cálculos (limite diário, previsão, ranking, semáforo)
-4. Contas a pagar, notificações push, arquivo .ics e job de lembretes
+4. ✅ Contas a pagar, notificações push, arquivo .ics e lembretes automáticos
 5. Relatório mensal
 6. Open Finance com Pluggy
 

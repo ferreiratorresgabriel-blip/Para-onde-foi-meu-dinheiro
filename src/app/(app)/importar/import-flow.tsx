@@ -6,11 +6,11 @@ import { ArrowLeftRight, CircleCheck, FileText, FileUp, Info, Repeat2, Tags } fr
 import type { AccountType } from "@/generated/prisma/enums";
 import { formatShortDate } from "@/lib/datas";
 import { formatBRL } from "@/lib/dinheiro";
-import type { ImportPreview, ImportResult } from "@/lib/servicos/importar";
+import type { ImportPreview } from "@/lib/servicos/importar";
 import { plural } from "@/lib/texto";
 import { ErrorNote, inputOnCardClass } from "@/components/form-parts";
 import { ReconciliationChip } from "@/components/reconciliation-chip";
-import { analisar, importar } from "./actions";
+import { analisar, importar, type ImportOutcome } from "./actions";
 
 export type ImportAccount = { id: number; name: string; bank: string; typeLabel: string };
 
@@ -47,7 +47,7 @@ export function ImportFlow({
   const [invert, setInvert] = useState<Invert>("auto");
   const [includeSimilar, setIncludeSimilar] = useState(false);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
-  const [result, setResult] = useState<ImportResult | null>(null);
+  const [result, setResult] = useState<ImportOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [importing, setImporting] = useState(false);
@@ -450,7 +450,7 @@ export function ImportFlow({
 }
 
 /** Tela final: o que entrou, a conferência do saldo e o próximo passo. */
-function ImportDone({ result, onAnother }: { result: ImportResult; onAnother: () => void }) {
+function ImportDone({ result, onAnother }: { result: ImportOutcome; onAnother: () => void }) {
   const rec = result.reconciliation;
   return (
     <div className="space-y-5">
@@ -487,6 +487,11 @@ function ImportDone({ result, onAnother }: { result: ImportResult; onAnother: ()
           <li className="font-bold">{plural(result.uncategorized, "ficou sem categoria", "ficaram sem categoria")}.</li>
         ) : (
           result.imported > 0 && <li>Tudo já entrou com categoria.</li>
+        )}
+        {result.billsSettled > 0 && (
+          <li>
+            {plural(result.billsSettled, "conta a pagar ficou paga", "contas a pagar ficaram pagas")}: achei o pagamento neste extrato.
+          </li>
         )}
         {result.cardPaymentsWithoutCard > 0 && (
           <li>

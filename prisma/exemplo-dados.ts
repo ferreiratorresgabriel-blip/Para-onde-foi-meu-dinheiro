@@ -37,6 +37,8 @@ export type DemoBill = {
   category: string | null;
   /** Descrição do pagamento no extrato, para ligar a conta paga à movimentação. */
   paymentDescription?: string;
+  /** Como o pagamento desta conta aparece no extrato (vira a chave da baixa automática). */
+  matchDescription?: string;
 };
 
 export type DemoData = { accounts: DemoAccount[]; transactions: DemoTransaction[]; bills: DemoBill[] };
@@ -120,6 +122,7 @@ export function generateDemoData(today: ISODate): DemoData {
           paidDate: date,
           category: bill.category,
           paymentDescription: bill.description,
+          matchDescription: bill.description,
         });
       }
     });
@@ -132,12 +135,29 @@ export function generateDemoData(today: ISODate): DemoData {
       paidDate: bill.paid ? dueDate : null,
       category: bill.category,
       paymentDescription: bill.paid ? bill.description : undefined,
+      matchDescription: bill.description,
     });
     if (bill.paid) {
       // A próxima, já gerada porque a conta repete todo mês.
-      bills.push({ name: bill.name, amountCents: bill.amount(3), dueDate: addMonths(dueDate, 1), kind: bill.kind, recurring: true, paidDate: null, category: bill.category });
+      bills.push({
+        name: bill.name,
+        amountCents: bill.amount(3),
+        dueDate: addMonths(dueDate, 1),
+        kind: bill.kind,
+        recurring: true,
+        paidDate: null,
+        category: bill.category,
+        matchDescription: bill.description,
+      });
     }
   }
+
+  // Plano do celular: sai todo mês por boleto, mas ainda não está nas contas a pagar.
+  // O app sugere cadastrar ("Parece conta fixa").
+  months.forEach((month) => {
+    const date = dayIn(month, 15);
+    if (date <= today) add({ date, amountCents: -5_990, description: "OPERADORA CELULAR PLANO", account: "corrente", paymentMethod: "BOLETO", category: "moradia" });
+  });
 
   // ---- Entradas ----
   months.forEach((month, index) => {
@@ -262,7 +282,16 @@ export function generateDemoData(today: ISODate): DemoData {
     const amount = index === 0 ? 185_000 : cardTotals[index - 1];
     transfer(date, amount, "corrente", "cartao", "PAGAMENTO FATURA CARTAO BETA", "PAGAMENTO RECEBIDO OBRIGADO");
   });
-  bills.push({ name: "Fatura do cartão", amountCents: cardTotals[2], dueDate: today, kind: "CARD_BILL", recurring: true, paidDate: null, category: null });
+  bills.push({
+    name: "Fatura do cartão",
+    amountCents: cardTotals[2],
+    dueDate: today,
+    kind: "CARD_BILL",
+    recurring: true,
+    paidDate: null,
+    category: null,
+    matchDescription: "PAGAMENTO FATURA CARTAO BETA",
+  });
 
   transactions.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
   bills.sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));

@@ -61,6 +61,8 @@ describe("valores curtos e fatias", () => {
     expect(plain(formatCompactBRL(523_400))).toBe("R$ 5,2 mil");
     expect(plain(formatCompactBRL(523_400, false))).toBe("5,2 mil");
     expect(plain(formatCompactBRL(85_000, false))).toBe("850");
+    expect(plain(formatCompactBRL(11_990, false))).toBe("120");
+    expect(plain(formatCompactBRL(99_990, false))).toBe("1 mil");
   });
   it("uma fatia pequena, mas maior que zero, nunca aparece como 0%", () => {
     expect(formatShare(0.0035)).toBe("menos de 1%");

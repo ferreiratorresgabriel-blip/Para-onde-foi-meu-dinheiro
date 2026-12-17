@@ -1,7 +1,8 @@
 // npm run db:exemplo — preenche o app com dados FICTÍCIOS para você explorar.
 // Segurança: se encontrar qualquer dado seu de verdade (importado ou lançado), não apaga nada.
 import { createPrismaClient } from "../src/lib/prisma";
-import { todayISO } from "../src/lib/datas";
+import { ruleKey } from "../src/lib/categorizacao/normalizar";
+import { dayOfMonth, todayISO } from "../src/lib/datas";
 import { ensureBaseData } from "./dados-base";
 import { generateDemoData } from "./exemplo-dados";
 
@@ -81,6 +82,8 @@ async function main() {
             paidDate: b.paidDate,
             paidTransactionId: payment?.id ?? null,
             categoryId: categoryId(b.category),
+            dueDay: b.recurring ? dayOfMonth(b.dueDate) : null,
+            matchKey: b.matchDescription ? ruleKey(b.matchDescription) || null : null,
           },
         });
       }

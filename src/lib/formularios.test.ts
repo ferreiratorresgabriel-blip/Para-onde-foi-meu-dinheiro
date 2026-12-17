@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { addDays, todayISO } from "@/lib/datas";
-import { accountSchema, balanceSchema, correctionSchema, entrySchema, importSchema, safeFileName } from "./formularios";
+import {
+  accountSchema,
+  balanceSchema,
+  billSchema,
+  correctionSchema,
+  entrySchema,
+  importSchema,
+  pushSubscriptionSchema,
+  remindersSettingsSchema,
+  safeFileName,
+} from "./formularios";
 
 describe("lançamento pelo +", () => {
   const today = todayISO();
@@ -73,3 +83,62 @@ describe("importação", () => {
     expect(safeFileName("")).toBe("extrato");
   });
 });
+
+describe("contas a pagar", () => {
+  const today = todayISO();
+  const valid = { nome: "Conta de luz", valor: "168,40", vencimento: addDays(today, 3), repete: "on", avisar: "1" };
+
+  it("aceita o cadastro rápido e converte valor, caixinhas e aviso", () => {
+    expect(billSchema.parse(valid)).toEqual({
+      nome: "Conta de luz",
+      valor: 16_840,
+      vencimento: addDays(today, 3),
+      repete: true,
+      avisar: 1,
+      fatura: false,
+    });
+    expect(billSchema.parse({ ...valid, repete: undefined, avisar: "nao", fatura: "on" })).toMatchObject({
+      repete: false,
+      avisar: "nao",
+      fatura: true,
+    });
+  });
+
+  it("recusa valor zero, data inválida ou fora do alcance e aviso estranho", () => {
+    expect(billSchema.safeParse({ ...valid, valor: "0" }).success).toBe(false);
+    expect(billSchema.safeParse({ ...valid, valor: "abc" }).success).toBe(false);
+    expect(billSchema.safeParse({ ...valid, vencimento: "2026-02-30" }).success).toBe(false);
+    expect(billSchema.safeParse({ ...valid, vencimento: addDays(today, 5 * 366) }).success).toBe(false);
+    expect(billSchema.safeParse({ ...valid, avisar: "40" }).success).toBe(false);
+    expect(billSchema.safeParse({ ...valid, avisar: "-1" }).success).toBe(false);
+    expect(billSchema.safeParse({ ...valid, nome: "  " }).success).toBe(false);
+  });
+
+  it("confere a hora e os dias dos lembretes", () => {
+    expect(remindersSettingsSchema.parse({ hora: "8", diasAntes: "2" })).toEqual({ hora: 8, diasAntes: 2 });
+    expect(remindersSettingsSchema.safeParse({ hora: "3", diasAntes: "1" }).success).toBe(false);
+    expect(remindersSettingsSchema.safeParse({ hora: "23", diasAntes: "1" }).success).toBe(false);
+    expect(remindersSettingsSchema.safeParse({ hora: "8", diasAntes: "30" }).success).toBe(false);
+  });
+});
+
+describe("aparelho para as notificações", () => {
+  const device = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/abc123",
+    keys: { p256dh: "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", auth: "tBHItJI5svbpez7KI4CCXg" },
+    expirationTime: null,
+  };
+
+  it("aceita o que o navegador entrega", () => {
+    expect(pushSubscriptionSchema.safeParse(device).success).toBe(true);
+  });
+
+  it("recusa endereço sem https, chaves com caracteres estranhos ou grandes demais", () => {
+    expect(pushSubscriptionSchema.safeParse({ ...device, endpoint: "http://exemplo.com/push" }).success).toBe(false);
+    expect(pushSubscriptionSchema.safeParse({ ...device, endpoint: "javascript:alert(1)" }).success).toBe(false);
+    expect(pushSubscriptionSchema.safeParse({ ...device, keys: { ...device.keys, auth: "<script>" } }).success).toBe(false);
+    expect(pushSubscriptionSchema.safeParse({ ...device, keys: { ...device.keys, p256dh: "A".repeat(500) } }).success).toBe(false);
+    expect(pushSubscriptionSchema.safeParse({ ...device, endpoint: `https://x.com/${"a".repeat(1200)}` }).success).toBe(false);
+  });
+});
+

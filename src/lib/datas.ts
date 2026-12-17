@@ -128,3 +128,10 @@ export function formatLongDate(date: ISODate): string {
 export function weekdayShort(date: ISODate): string {
   return `${WEEKDAYS_SHORT[toUTC(date).getUTCDay()]}.`;
 }
+
+const WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** "2026-12-18" -> "sexta" */
+export function weekdayName(date: ISODate): string {
+  return WEEKDAYS[toUTC(date).getUTCDay()];
+}

@@ -211,7 +211,14 @@ model Bill {
   /// AAAA-MM-DD do pagamento. null = ainda não paga.
   paidDate          String?
   paidTransactionId Int?      @unique
+  /// "Lembrar mais tarde": nenhum lembrete até esta hora.
   snoozedUntil      DateTime?
+  /// Quando foi o último lembrete enviado (no máximo um por dia, fora o "mais tarde").
+  lastRemindedAt    DateTime?
+  /// Dia do mês em que a conta vence, para a próxima não "andar" depois de um mês curto.
+  dueDay            Int?
+  /// Palavras do extrato que identificam o pagamento desta conta (aprendidas ao dar baixa).
+  matchKey          String?
   categoryId        Int?
   category          Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   createdAt         DateTime  @default(now())
@@ -230,5 +237,24 @@ model Setting {
   /// Hora dos lembretes (0 a 23, horário de Brasília).
   reminderHour            Int      @default(8)
   defaultRemindDaysBefore Int      @default(1)
+  /// Último dia (AAAA-MM-DD) em que avisou que o saldo não cobre as contas da semana.
+  lastCoverageAlertOn     String?
   updatedAt               DateTime @updatedAt
+}
+
+/// Aparelho que aceitou receber notificações (lembretes de contas).
+/// Guarda só o endereço e as chaves públicas que o navegador gera para o push.
+model PushSubscription {
+  id         Int       @id @default(autoincrement())
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+}
+
+/// Sugestões de conta fixa que você descartou ("Não é conta"), pela chave do extrato.
+model DismissedBillSuggestion {
+  key       String   @id
+  createdAt DateTime @default(now())
 }

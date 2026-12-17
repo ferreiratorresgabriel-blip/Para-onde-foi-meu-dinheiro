@@ -12,6 +12,7 @@ import {
   type ImportPreview,
   type ImportResult,
 } from "@/lib/servicos/importar";
+import { settleBillsAutomatically } from "@/lib/servicos/contas";
 import { firstError, formFields } from "@/lib/validacao";
 
 type ReadForm = { ok: true; bytes: Uint8Array; fileName: string; options: ImportOptions } | { ok: false; error: string };
@@ -61,7 +62,10 @@ export async function analisar(formData: FormData): Promise<PreviewResponse> {
   }
 }
 
-export type ImportResponse = { ok: true; result: ImportResult } | { ok: false; error: string };
+/** O que entrou, mais as contas a pagar que ficaram pagas com os pagamentos deste extrato. */
+export type ImportOutcome = ImportResult & { billsSettled: number };
+
+export type ImportResponse = { ok: true; result: ImportOutcome } | { ok: false; error: string };
 
 /** Grava as movimentações novas na conta escolhida. */
 export async function importar(formData: FormData): Promise<ImportResponse> {
@@ -70,9 +74,12 @@ export async function importar(formData: FormData): Promise<ImportResponse> {
   if (!form.ok) return form;
   if (!form.options.target) return { ok: false, error: "Escolha de qual conta é este extrato." };
   try {
-    const result = await commitImport(form.bytes, { ...form.options, fileName: form.fileName }, todayISO());
+    const today = todayISO();
+    const result = await commitImport(form.bytes, { ...form.options, fileName: form.fileName }, today);
+    // Baixa automática: o pagamento de uma conta apareceu no extrato, a conta fica paga.
+    const billsSettled = await settleBillsAutomatically(today);
     revalidatePath("/", "layout");
-    return { ok: true, result };
+    return { ok: true, result: { ...result, billsSettled } };
   } catch (error) {
     return { ok: false, error: friendlyError(error) };
   }

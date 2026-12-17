@@ -4,15 +4,19 @@ import Link from "next/link";
 import { ChevronRight, FileUp, Landmark, LogOut, Tags, WandSparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { countUncategorized, learnedRules } from "@/lib/consultas";
+import { db } from "@/lib/db";
 import { loadThresholds } from "@/lib/servicos/analise";
 import { accountsOverview } from "@/lib/servicos/bancos";
+import { pushDeviceCount, pushPublicKey } from "@/lib/servicos/push";
 import { plural } from "@/lib/texto";
 import { BILL_STATUS_STYLE, INCOME_STYLE, PAYMENT_METHOD_STYLE, TRAFFIC_LIGHT_STYLE, type BillStatus, type TrafficLight } from "@/lib/cores";
 import { logout } from "@/app/entrar/actions";
 import { BillStatusBadge } from "@/components/badges";
 import { TRAFFIC_LIGHT_ICONS } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { PushCard } from "@/components/push-card";
 import { ScreenSkeleton } from "@/components/skeleton";
+import { LembretesForm } from "./lembretes-form";
 import { SemaforoForm } from "./semaforo-form";
 
 export const metadata: Metadata = { title: "Configurações" };
@@ -30,11 +34,13 @@ const STATUSES: BillStatus[] = ["a-vencer", "vence-hoje", "atrasada", "paga"];
 
 async function Configuracoes() {
   await requireUser();
-  const [accounts, rules, uncategorized, thresholds] = await Promise.all([
+  const [accounts, rules, uncategorized, thresholds, setting, devices] = await Promise.all([
     accountsOverview(),
     learnedRules(),
     countUncategorized(),
     loadThresholds(),
+    db.setting.findUnique({ where: { id: 1 }, select: { reminderHour: true, defaultRemindDaysBefore: true } }),
+    pushDeviceCount(),
   ]);
   const mismatched = accounts.filter((a) => a.reconciliation?.status === "nao-confere").length;
   const links: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
@@ -83,6 +89,21 @@ async function Configuracoes() {
           ))}
         </ul>
       </nav>
+
+      <section aria-labelledby="lembretes" className="mb-8 space-y-4">
+        <h2 id="lembretes" className="text-xl font-extrabold">
+          Lembretes das contas
+        </h2>
+        <PushCard publicKey={pushPublicKey()} place="configuracoes" />
+        {devices > 0 && (
+          <p className="text-sm text-texto-2">
+            Os lembretes vão para {plural(devices, "aparelho", "aparelhos")}. Cada celular ativa (ou desativa) o seu.
+          </p>
+        )}
+        <div className="rounded-3xl bg-nevoa p-5">
+          <LembretesForm reminderHour={setting?.reminderHour ?? 8} defaultRemindDays={setting?.defaultRemindDaysBefore ?? 1} />
+        </div>
+      </section>
 
       <section aria-labelledby="cores" className="space-y-4">
         <h2 id="cores" className="text-xl font-extrabold">O que cada cor quer dizer</h2>

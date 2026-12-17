@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth/dal";
 import { db } from "@/lib/db";
-import { thresholdsSchema } from "@/lib/formularios";
+import { remindersSettingsSchema, thresholdsSchema } from "@/lib/formularios";
 import { firstError, formFields } from "@/lib/validacao";
 
 /** `fields` devolve o que foi digitado quando há erro, para o formulário não apagar. */
@@ -16,6 +16,18 @@ export async function salvarSemaforo(_prev: SettingsFormState, formData: FormDat
   const parsed = thresholdsSchema.safeParse(fields);
   if (!parsed.success) return { error: firstError(parsed.error), fields };
   const values = { greenBelowPct: parsed.data.verdeAbaixo, redAbovePct: parsed.data.vermelhoAcima };
+  await db.setting.upsert({ where: { id: 1 }, update: values, create: { id: 1, ...values } });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Hora dos lembretes e quantos dias antes avisar as contas novas. */
+export async function salvarLembretes(_prev: SettingsFormState, formData: FormData): Promise<SettingsFormState> {
+  await requireUser();
+  const fields = formFields(formData);
+  const parsed = remindersSettingsSchema.safeParse(fields);
+  if (!parsed.success) return { error: firstError(parsed.error), fields };
+  const values = { reminderHour: parsed.data.hora, defaultRemindDaysBefore: parsed.data.diasAntes };
   await db.setting.upsert({ where: { id: 1 }, update: values, create: { id: 1, ...values } });
   revalidatePath("/", "layout");
   return { ok: true };

@@ -30,10 +30,15 @@ export function formatPlainBRL(cents: number): string {
 }
 
 const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
+const wholeNumber = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
-/** Para rótulos curtos de gráfico: 523400 -> "R$ 5,2 mil" (ou "5,2 mil" sem o símbolo). */
+/**
+ * Para rótulos curtos de gráfico: 523400 -> "R$ 5,2 mil" (ou "5,2 mil" sem o símbolo).
+ * Abaixo de mil, em reais inteiros: 11990 -> "120" (e não "119,9").
+ */
 export function formatCompactBRL(cents: number, symbol = true): string {
-  const number = compact.format(cents / 100);
+  const reais = Math.abs(cents) < 100_000 ? Math.round(cents / 100) : cents / 100;
+  const number = Math.abs(reais) < 1000 ? wholeNumber.format(reais) : compact.format(reais);
   return symbol ? `R$ ${number}` : number;
 }
 

@@ -31,6 +31,8 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   return (
     <form action={action} className="space-y-5">
+      {/* Só para o gerenciador de senhas do celular guardar a senha (o app tem um usuário só). */}
+      <input type="text" name="usuario" autoComplete="username" defaultValue="Meu Dinheiro" readOnly hidden />
       <PasswordField name="senha" label="Sua senha" autoComplete="current-password" autoFocus describedBy={state?.error ? "erro-senha" : undefined} />
       <ErrorMessage state={state} />
       <SubmitButton pending={pending}>Entrar</SubmitButton>
@@ -42,6 +44,8 @@ export function CreatePasswordForm() {
   const [state, action, pending] = useActionState(createPassword, undefined);
   return (
     <form action={action} className="space-y-5">
+      {/* Só para o gerenciador de senhas do celular guardar a senha (o app tem um usuário só). */}
+      <input type="text" name="usuario" autoComplete="username" defaultValue="Meu Dinheiro" readOnly hidden />
       <PasswordField name="senha" label="Crie uma senha" autoComplete="new-password" autoFocus describedBy="dica-senha" />
       <p id="dica-senha" className="-mt-2 text-sm text-texto-2">
         Pelo menos 8 caracteres. Ela fica guardada de forma protegida, só neste app.

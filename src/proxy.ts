@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 // Checagem rápida antes de cada requisição: sem cookie de sessão, vai para o login.
 // A checagem de verdade (sessão válida no banco) acontece em requireUser(), em cada página e ação.
 const SESSION_COOKIE = "sessao";
-const PUBLIC_PATHS = new Set(["/entrar"]);
+// /api/cron confere a própria senha (CRON_SECRET), sem cookie de sessão.
+const PUBLIC_PATHS = new Set(["/entrar", "/api/cron"]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

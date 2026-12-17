@@ -11,8 +11,10 @@ import { monthKey, monthName, todayISO } from "@/lib/datas";
 import { formatBRL, formatBRLWhole, formatPercent } from "@/lib/dinheiro";
 import { LIGHT_SHORT, monthLightPhrase, paceLightPhrase, villainPhrase } from "@/lib/frases";
 import { loadHome } from "@/lib/servicos/analise";
+import { loadWeekCoverage } from "@/lib/servicos/contas";
 import { capitalize, plural } from "@/lib/texto";
 import { BILL_STATUS_ICONS, TrafficLightBadge } from "@/components/badges";
+import { CoverageAlert } from "@/components/coverage-alert";
 import { CategoryIcon, TRAFFIC_LIGHT_ICONS } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { Ring } from "@/components/ring";
@@ -33,11 +35,12 @@ export default function InicioPage() {
 async function Inicio() {
   await requireUser();
   const today = todayISO();
-  const [hasData, bills, home, categories] = await Promise.all([
+  const [hasData, bills, home, categories, coverage] = await Promise.all([
     hasAnyTransaction(),
     billsUntil(today, today),
     loadHome(today),
     allCategories(),
+    loadWeekCoverage(today),
   ]);
   if (!hasData) return <FirstSteps />;
 
@@ -63,7 +66,16 @@ async function Inicio() {
         }
       />
 
-      <BillAlert overdue={overdue} dueToday={dueToday} />
+      {overdue > 0 || dueToday > 0 ? (
+        <BillAlert overdue={overdue} dueToday={dueToday} />
+      ) : (
+        coverage &&
+        coverage.shortfallCents > 0 && (
+          <div className="mb-6">
+            <CoverageAlert coverage={coverage} href="/contas" />
+          </div>
+        )
+      )}
 
       <Ring
         value={spentShare}

@@ -1,5 +1,6 @@
 // Esquemas dos formulários do app. Ficam fora das ações para poderem ser testados.
 import { z } from "zod";
+import { addDays, todayISO } from "@/lib/datas";
 import {
   accountTypeSchema,
   entryDateSchema,
@@ -95,3 +96,52 @@ export const thresholdsSchema = z
   .refine((data) => data.verdeAbaixo < data.vermelhoAcima, {
     error: "O limite do verde precisa ser menor que o do vermelho.",
   });
+
+/** Caixinha marcada no formulário ("on") vira true; desmarcada nem chega (vira false). */
+const checkboxSchema = z
+  .string()
+  .optional()
+  .transform((value) => value === "on" || value === "1");
+
+/** Quantos dias antes avisar: "nao" desliga os lembretes desta conta. */
+export const remindOptionSchema = z.union([
+  z.literal("nao"),
+  z.coerce.number({ error: "Escolha quando avisar." }).int().min(0, "Escolha quando avisar.").max(15, "Avise com até 15 dias."),
+]);
+
+/** Conta a pagar: o cadastro rápido e a edição usam o mesmo formulário. */
+export const billSchema = z.object({
+  nome: nameSchema,
+  valor: moneySchema.refine((cents) => cents > 0, "Digite um valor maior que zero."),
+  vencimento: isoDateSchema.refine((date) => {
+    const today = todayISO();
+    return date >= addDays(today, -366) && date <= addDays(today, 3 * 366);
+  }, "Escolha um vencimento entre o ano passado e os próximos 3 anos."),
+  repete: checkboxSchema,
+  avisar: remindOptionSchema,
+  fatura: checkboxSchema,
+});
+
+/** Hora dos lembretes (horário de Brasília) e com quantos dias de antecedência avisar as contas novas. */
+export const remindersSettingsSchema = z.object({
+  hora: z.coerce.number({ error: "Escolha a hora." }).int().min(5, "Escolha entre 5h e 21h.").max(21, "Escolha entre 5h e 21h."),
+  diasAntes: z.coerce.number({ error: "Escolha os dias." }).int().min(0).max(15, "Avise com até 15 dias."),
+});
+
+/** Chaves de criptografia do aparelho, em base64url. */
+const pushKeySchema = z.string().min(8).max(200).regex(/^[A-Za-z0-9_-]+=*$/);
+
+/** O que o navegador entrega ao aceitar as notificações (PushSubscription.toJSON()). */
+export const pushSubscriptionSchema = z.object({
+  endpoint: z
+    .string()
+    .max(1000)
+    .refine((value) => {
+      try {
+        return new URL(value).protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Endereço do aparelho inválido."),
+  keys: z.object({ p256dh: pushKeySchema, auth: pushKeySchema }),
+});
