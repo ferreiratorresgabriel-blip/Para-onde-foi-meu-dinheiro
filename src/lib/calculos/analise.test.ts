@@ -227,7 +227,7 @@ describe("hábitos", () => {
       ...[2, 4, 6].map((day) => tx(`2026-12-0${day}`, -1_200, MERCADO, { description: "PADARIA BOM PAO" })),
       tx("2026-12-09", -25_000, LAZER, { description: "IFOOD *FESTA" }),
     ];
-    expect(smallFrequentExpenses(month)).toEqual([{ label: "Ifood", count: 5, totalCents: 17_500 }]);
+    expect(smallFrequentExpenses(month)).toEqual([{ label: "Ifood", count: 5, totalCents: 17_500, categoryId: LAZER }]);
     expect(smallFrequentExpenses(month, { minCount: 3 }).map((g) => g.label)).toEqual(["Ifood", "Padaria"]);
   });
   it("soma as assinaturas ativas (a cobrança mais recente de cada uma) e mostra quanto custam por ano", () => {

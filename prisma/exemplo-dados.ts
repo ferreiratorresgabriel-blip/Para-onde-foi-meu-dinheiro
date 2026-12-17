@@ -54,6 +54,9 @@ function mulberry32(seed: number): () => number {
   };
 }
 
+/** Dias de atraso da conta de luz do mês passado (para o relatório ter uma conta paga com atraso). */
+const LATE_PAYMENT_DAYS = 3;
+
 /** Contas fixas pagas pela conta corrente. O dia do mês vem do vencimento atual. */
 type FixedBill = {
   name: string;
@@ -110,7 +113,25 @@ export function generateDemoData(today: ISODate): DemoData {
     months.forEach((month, index) => {
       const date = dayIn(month, day);
       if (date === dueDate && !bill.paid) return; // a conta deste mês ainda não foi paga
-      add({ date, amountCents: -bill.amount(index), description: bill.description, account: "corrente", paymentMethod: bill.method, category: bill.category });
+      // A conta de luz do mês passado foi paga 3 dias depois do vencimento (aparece no relatório).
+      const lateDate = addDays(date, LATE_PAYMENT_DAYS);
+      const late = bill.name === "Conta de luz" && index === 2 && monthKey(lateDate) === monthKey(date) && lateDate < today;
+      const paidDate = late ? lateDate : date;
+      add({ date: paidDate, amountCents: -bill.amount(index), description: bill.description, account: "corrente", paymentMethod: bill.method, category: bill.category });
+      // Meses que já passaram: a conta daquele mês fica no histórico, paga.
+      if (monthKey(date) < monthKey(today)) {
+        bills.push({
+          name: bill.name,
+          amountCents: bill.amount(index),
+          dueDate: date,
+          kind: bill.kind,
+          recurring: true,
+          paidDate,
+          category: bill.category,
+          paymentDescription: bill.description,
+          matchDescription: bill.description,
+        });
+      }
       // Conta deste mês já paga, que vence de novo só no mês que vem: fica registrada como paga.
       if (date !== dueDate && date <= today && monthKey(date) === monthKey(today)) {
         bills.push({
@@ -281,6 +302,17 @@ export function generateDemoData(today: ISODate): DemoData {
     if (date >= today) return; // a fatura deste mês vence hoje e ainda não foi paga
     const amount = index === 0 ? 185_000 : cardTotals[index - 1];
     transfer(date, amount, "corrente", "cartao", "PAGAMENTO FATURA CARTAO BETA", "PAGAMENTO RECEBIDO OBRIGADO");
+    bills.push({
+      name: "Fatura do cartão",
+      amountCents: amount,
+      dueDate: date,
+      kind: "CARD_BILL",
+      recurring: true,
+      paidDate: date,
+      category: null,
+      paymentDescription: "PAGAMENTO FATURA CARTAO BETA",
+      matchDescription: "PAGAMENTO FATURA CARTAO BETA",
+    });
   });
   bills.push({
     name: "Fatura do cartão",

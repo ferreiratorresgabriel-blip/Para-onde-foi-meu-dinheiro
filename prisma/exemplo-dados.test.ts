@@ -25,7 +25,7 @@ describe("dados de exemplo", () => {
     const novemberCard = data.transactions
       .filter((t) => t.account === "cartao" && !t.isTransfer && t.date.startsWith("2026-11"))
       .reduce((sum, t) => sum - t.amountCents, 0);
-    const bill = data.bills.find((b) => b.kind === "CARD_BILL");
+    const bill = data.bills.find((b) => b.kind === "CARD_BILL" && b.paidDate === null);
     expect(bill?.amountCents).toBe(novemberCard);
     expect(bill?.dueDate).toBe(today);
   });
@@ -50,6 +50,16 @@ describe("dados de exemplo", () => {
       );
       expect(payment, bill.name).toBeDefined();
     }
+  });
+
+  it("guardam o histórico das contas dos meses que passaram, uma delas paga com atraso", () => {
+    const november = data.bills.filter((b) => b.dueDate.startsWith("2026-11"));
+    expect(november.map((b) => b.name).sort()).toEqual(
+      ["Aluguel", "Condomínio", "Conta de luz", "Curso de inglês", "Fatura do cartão", "Internet", "Água e esgoto"].sort(),
+    );
+    expect(november.every((b) => b.paidDate !== null)).toBe(true);
+    const late = november.filter((b) => b.paidDate! > b.dueDate);
+    expect(late.map((b) => [b.name, b.dueDate, b.paidDate])).toEqual([["Conta de luz", "2026-11-15", "2026-11-18"]]);
   });
 
   it("os gastos em dinheiro da carteira são explicados pelos saques, sem contar duas vezes", () => {

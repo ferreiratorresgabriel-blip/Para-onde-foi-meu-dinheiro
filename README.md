@@ -125,6 +125,26 @@ Como os lembretes funcionam:
 - O app confere os lembretes **a cada 5 minutos** enquanto estiver rodando (dá para mudar em `INTERVALO_TAREFAS_MINUTOS`). Se o computador ou servidor estiver desligado, os avisos saem quando ele voltar.
 - Não quer notificação? Use **Pôr na agenda** em cada conta: a agenda do celular avisa sozinha.
 
+### Relatório do mês
+
+No dia 1º sai o relatório do mês que acabou. Onde ele aparece:
+
+- no **Início**, do dia 1º ao dia 5, no lugar do "maior vilão do mês";
+- como **notificação** no dia 1º, a partir da hora dos lembretes ("Seu relatório de novembro chegou"), se os lembretes estiverem ligados;
+- sempre em **Configurações → Relatório do mês** e, na aba **Gastos**, quando você olha um mês que já fechou.
+
+São 5 cartões, que você passa com o dedo para o lado (ou pelas setas e pontinhos embaixo):
+
+1. **Em resumo**: quanto entrou, quanto saiu e quanto sobrou ou faltou, com a cor do semáforo e a frase "Para cada R$ 100 que entrou, saiu R$ 104".
+2. **Para onde mais foi**: as 3 categorias que mais levaram dinheiro e quanto elas pesaram no total.
+3. **Comparado com o mês anterior**: entrou, saiu e o fim do mês lado a lado, e o que mais subiu e mais caiu.
+4. **Semáforo do mês**: quantas categorias ficaram acima, na e abaixo da sua média, com os nomes. As vermelhas vêm primeiro: é onde cortar faz mais diferença.
+5. **Contas do mês**: quantas contas a pagar foram pagas em dia e quais atrasaram (e quantos dias).
+
+Embaixo dos cartões, **Por que não sobrou dinheiro** (ou **Por que sobrou pouco**, ou **Onde dá para guardar mais**, conforme o mês) explica o mês em poucas frases e sugere **até 3 cortes**, do que mais rende para o que menos, cada um com quanto deixa a mais por mês. No fim, quanto os cortes juntos deixam por mês e se isso basta para fechar no azul.
+
+**PDF:** o botão de baixar, no topo, gera o relatório completo para guardar ou imprimir (com a tabela de todas as categorias). Use **‹ mês** para ver os relatórios dos meses anteriores. O mês que ainda está em andamento não tem relatório: ele fica no Início e nas abas.
+
 ## Como o app calcula
 
 - **Semáforo**: o gasto é comparado com a **sua média** dos últimos 3 meses completos (ou os que existirem), sempre **até o mesmo dia do mês**: no dia 10, o que você gastou até o dia 10 contra o que costuma gastar até o dia 10. Abaixo de 90% da média é verde, entre 90% e 110% é amarelo, acima de 110% é vermelho (os limites são ajustáveis). No primeiro mês tudo fica cinza: "Ainda estou aprendendo seu padrão". Vale para o anel, o total, cada categoria e o limite do dia. "Sem categoria" fica de fora da comparação.
@@ -132,6 +152,13 @@ Como os lembretes funcionam:
 - **No ritmo atual** = dinheiro livre − (gasto médio por dia no mês × dias que faltam). O gasto por dia não inclui o pagamento de contas cadastradas, que já estão separadas.
 - **Maior vilão do mês** = a categoria que mais passou da sua média até hoje. Se nenhuma passou, é a categoria onde mais saiu dinheiro.
 - **O saldo cobre a semana?** Saldo previsto = saldo de hoje nas contas corrente, poupança e dinheiro − (gasto médio por dia no mês que sai da conta × 7). As compras no cartão ficam de fora, porque só saem da conta quando a fatura é paga, e a fatura já está nas contas. Se as contas em aberto dos próximos 7 dias (com as atrasadas) passam do saldo previsto, o app avisa quanto falta.
+- **Relatório do mês**: os totais e o semáforo são os do mês inteiro, comparados com a sua média dos 3 meses anteriores (como na aba Gastos). Uma conta a pagar fica **em dia** quando foi paga até o vencimento; as que venceram no mês e não foram pagas aparecem como "ainda não foi paga".
+- **Cortes sugeridos** (nunca dois na mesma categoria, para não contar o mesmo dinheiro duas vezes, e só a partir de R$ 10):
+  - categoria **vermelha**: o quanto passou da sua média;
+  - **juros e tarifas do banco** (juros, IOF, multa, anuidade, cheque especial, rotativo, pacote de serviços): o total do mês;
+  - **assinaturas**: o preço da mais cara;
+  - **gastinhos** (compras pequenas e frequentes no mesmo lugar): metade do que somaram;
+  - se ainda faltar sugestão, **10% a menos** nas categorias de gasto livre (mercado, comer fora, lazer, compras, transporte, outros).
 
 ## Comandos
 
@@ -193,6 +220,7 @@ src/
       transacao/      detalhe de uma movimentação e troca de categoria
       categoria/      movimentações de uma categoria no mês
       contas/         lista, calendário, cadastro, detalhe e .ics das contas a pagar
+      relatorio/      relatório do mês (cartões) e o PDF
       configuracoes/  configurações, lembretes e regras aprendidas
     api/exemplos/     arquivos de exemplo para testar a importação
     api/cron/         tarefas automáticas para um agendador de fora (com CRON_SECRET)
@@ -210,10 +238,14 @@ src/
     importacao/       leitura de OFX e CSV, bancos conhecidos, duplicatas (com testes)
     servicos/         leitura e gravação no banco: importar, lançar, corrigir
                       categoria, análise do mês, contas a pagar, notificações,
-                      lembretes e tarefas automáticas
+                      lembretes, relatório do mês e tarefas automáticas
     contas/           contas a pagar (com testes): status, quando lembrar,
                       baixa automática, sugestões, calendário, cobertura da
                       semana, lista e arquivo .ics
+    relatorio/        relatório do mês (com testes): totais, top 3, comparação,
+                      semáforo, contas em dia, "por que não sobrou", cortes
+                      sugeridos, aviso do dia 1º e o PDF
+    pdf/              gerador de PDF simples, sem dependências (com testes)
     config.ts         lê as chaves do .env (sem nunca mostrar os valores)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
@@ -267,7 +299,7 @@ npm start
 - Precisa de HTTPS (o cookie de sessão é `Secure` em produção).
 - O SQLite é um arquivo: use um servidor com disco permanente (VPS, ou Railway/Fly com volume). Plataformas sem disco permanente, como a Vercel, não servem.
 - Backup = copiar o arquivo do banco (`dev.db` ou o que estiver em `DATABASE_URL`).
-- **Tarefas automáticas** (lembretes): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
+- **Tarefas automáticas** (lembretes das contas e o aviso do relatório no dia 1º): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
 
   ```bash
   curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://seu-endereco/api/cron
@@ -280,7 +312,7 @@ npm start
 2. ✅ Importação OFX/CSV, categorização automática com aprendizado e lançamento manual
 3. ✅ Telas Início, Gastos e Ganhos com os cálculos (limite diário, previsão, ranking, semáforo)
 4. ✅ Contas a pagar, notificações push, arquivo .ics e lembretes automáticos
-5. Relatório mensal
+5. ✅ Relatório do mês com cartões, "por que não sobrou dinheiro", cortes sugeridos, PDF e aviso no dia 1º
 6. Open Finance com Pluggy
 
 ## Notas para quem for mexer no código

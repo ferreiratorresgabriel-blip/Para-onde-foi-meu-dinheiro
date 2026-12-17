@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Tags } from "lucide-react";
+import { ChevronRight, FileChartColumn, Tags } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { smallFrequentExpenses, subscriptionCharges, SMALL_EXPENSE_CENTS } from "@/lib/calculos/habitos";
 import type { AnalysisTx, CategoryLine, MonthAnalysis } from "@/lib/calculos/mes";
@@ -85,6 +85,17 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
         <ByPaymentMethod analysis={analysis} />
       ) : (
         <ByCategory analysis={analysis} history={transactions} until={until} categoryById={categoryById} />
+      )}
+
+      {month < current && analysis.transactions.length > 0 && (
+        <Link href={`/relatorio?mes=${month}`} className="mt-10 flex items-center gap-3 rounded-3xl bg-nevoa p-4">
+          <FileChartColumn aria-hidden size={24} className="shrink-0" />
+          <span className="flex-1 text-base font-bold">
+            Relatório de {monthName(month)}
+            <span className="block text-sm font-medium text-texto-2">O mês inteiro em 5 cartões, com onde dá para cortar</span>
+          </span>
+          <ChevronRight aria-hidden size={22} />
+        </Link>
       )}
     </>
   );

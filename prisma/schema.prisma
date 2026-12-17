@@ -239,6 +239,8 @@ model Setting {
   defaultRemindDaysBefore Int      @default(1)
   /// Último dia (AAAA-MM-DD) em que avisou que o saldo não cobre as contas da semana.
   lastCoverageAlertOn     String?
+  /// Último mês (AAAA-MM) cujo relatório já foi avisado no celular.
+  lastReportMonth         String?
   updatedAt               DateTime @updatedAt
 }
 

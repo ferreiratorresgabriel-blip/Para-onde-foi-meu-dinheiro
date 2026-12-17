@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileUp, Plus, Settings, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, FileChartColumn, FileUp, Plus, Settings, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { pickVillain } from "@/lib/calculos/mes";
 import { allCategories, billsUntil, hasAnyTransaction } from "@/lib/consultas";
@@ -10,6 +10,7 @@ import { BILL_STATUS_STYLE, TRAFFIC_LIGHT_STYLE } from "@/lib/cores";
 import { monthKey, monthName, todayISO } from "@/lib/datas";
 import { formatBRL, formatBRLWhole, formatPercent } from "@/lib/dinheiro";
 import { LIGHT_SHORT, monthLightPhrase, paceLightPhrase, villainPhrase } from "@/lib/frases";
+import { isReportFresh } from "@/lib/relatorio/aviso";
 import { loadHome } from "@/lib/servicos/analise";
 import { loadWeekCoverage } from "@/lib/servicos/contas";
 import { capitalize, plural } from "@/lib/texto";
@@ -31,7 +32,8 @@ export default function InicioPage() {
 }
 
 // O Início mostra no máximo 5 coisas: aviso de conta, o anel do mês, entrou/saiu,
-// quanto dá para gastar hoje e o maior vilão. O resto fica nas outras abas.
+// quanto dá para gastar hoje e o maior vilão. Do dia 1º ao dia 5, o relatório do mês
+// passado toma o lugar do vilão (no começo do mês ainda não há vilão para mostrar).
 async function Inicio() {
   await requireUser();
   const today = todayISO();
@@ -44,7 +46,8 @@ async function Inicio() {
   ]);
   if (!hasData) return <FirstSteps />;
 
-  const { analysis, plan, pendingSalary, upcomingBillsCents } = home;
+  const { analysis, plan, pendingSalary, upcomingBillsCents, lastMonth } = home;
+  const report = isReportFresh(today) ? lastMonth : null;
   const { incomeCents, expenseCents, balanceCents, light } = analysis;
   const overdue = bills.filter((bill) => billStatus(bill, today) === "atrasada").length;
   const dueToday = bills.filter((bill) => billStatus(bill, today) === "vence-hoje").length;
@@ -149,23 +152,39 @@ async function Inicio() {
         )}
       </section>
 
-      {villain && (
-        <Link
-          href={villainCategory ? `/categoria/${villainCategory.slug}` : "/gastos"}
-          className="mt-3 flex items-center gap-4 rounded-3xl bg-nevoa p-5"
-        >
-          <span
-            className={`flex size-12 shrink-0 items-center justify-center rounded-full ${TRAFFIC_LIGHT_STYLE[villain.line.light].soft} ${TRAFFIC_LIGHT_STYLE[villain.line.light].text}`}
-          >
-            <CategoryIcon name={villainCategory?.icon} size={24} />
+      {report ? (
+        <Link href={`/relatorio?mes=${report.month}`} className="mt-3 flex items-center gap-4 rounded-3xl bg-nevoa p-5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-grafite text-white">
+            <FileChartColumn aria-hidden size={24} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-base font-semibold text-texto-2">Maior vilão do mês</span>
-            <span className="block text-xl font-extrabold">{villainCategory?.name ?? "Sem categoria"}</span>
-            <span className="mt-0.5 block text-sm">{villainPhrase(villain)}</span>
+            <span className="block text-base font-semibold text-texto-2">Relatório de {monthName(report.month)}</span>
+            <span className="block text-xl font-extrabold">
+              {report.balanceCents >= 0 ? "Sobrou" : "Faltou"} {formatBRL(Math.abs(report.balanceCents))}
+            </span>
+            <span className="mt-0.5 block text-sm">Veja para onde foi e onde dá para cortar</span>
           </span>
           <ChevronRight aria-hidden size={22} className="shrink-0" />
         </Link>
+      ) : (
+        villain && (
+          <Link
+            href={villainCategory ? `/categoria/${villainCategory.slug}` : "/gastos"}
+            className="mt-3 flex items-center gap-4 rounded-3xl bg-nevoa p-5"
+          >
+            <span
+              className={`flex size-12 shrink-0 items-center justify-center rounded-full ${TRAFFIC_LIGHT_STYLE[villain.line.light].soft} ${TRAFFIC_LIGHT_STYLE[villain.line.light].text}`}
+            >
+              <CategoryIcon name={villainCategory?.icon} size={24} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-semibold text-texto-2">Maior vilão do mês</span>
+              <span className="block text-xl font-extrabold">{villainCategory?.name ?? "Sem categoria"}</span>
+              <span className="mt-0.5 block text-sm">{villainPhrase(villain)}</span>
+            </span>
+            <ChevronRight aria-hidden size={22} className="shrink-0" />
+          </Link>
+        )
       )}
     </>
   );

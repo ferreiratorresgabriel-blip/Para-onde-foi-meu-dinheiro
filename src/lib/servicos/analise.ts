@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { analyzeMonth, type AnalysisTx } from "@/lib/calculos/mes";
+import { summarize } from "@/lib/calculos/resumo";
 import { dailyPlan, everydayExpense, pendingSalary } from "@/lib/calculos/ritmo";
 import { BASELINE_MONTHS, DEFAULT_THRESHOLDS, previousMonth, type Thresholds } from "@/lib/calculos/semaforo";
 import { cashCoverage, toSummary } from "@/lib/consultas";
@@ -89,5 +90,14 @@ export async function loadHome(today: ISODate) {
     thresholds,
     learning: analysis.baselineMonths.length === 0,
   });
-  return { analysis, plan, pendingSalary: pending, upcomingBillsCents: upcoming._sum.amountCents ?? 0 };
+  // O mês passado, para o cartão "Seu relatório chegou" nos primeiros dias do mês.
+  const lastMonth = previousMonth(month);
+  const lastMonthTransactions = transactions.filter((tx) => monthKey(tx.date) === lastMonth);
+  return {
+    analysis,
+    plan,
+    pendingSalary: pending,
+    upcomingBillsCents: upcoming._sum.amountCents ?? 0,
+    lastMonth: lastMonthTransactions.length > 0 ? { month: lastMonth, ...summarize(lastMonthTransactions) } : null,
+  };
 }

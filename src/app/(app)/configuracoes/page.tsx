@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, FileUp, Landmark, LogOut, Tags, WandSparkles, type LucideIcon } from "lucide-react";
+import { ChevronRight, FileChartColumn, FileUp, Landmark, LogOut, Tags, WandSparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { countUncategorized, learnedRules } from "@/lib/consultas";
 import { db } from "@/lib/db";
+import { monthName, todayISO } from "@/lib/datas";
+import { lastClosedMonth } from "@/lib/relatorio/aviso";
 import { loadThresholds } from "@/lib/servicos/analise";
 import { accountsOverview } from "@/lib/servicos/bancos";
 import { pushDeviceCount, pushPublicKey } from "@/lib/servicos/push";
@@ -44,6 +46,12 @@ async function Configuracoes() {
   ]);
   const mismatched = accounts.filter((a) => a.reconciliation?.status === "nao-confere").length;
   const links: { href: string; label: string; hint: string; icon: LucideIcon }[] = [
+    {
+      href: "/relatorio",
+      label: "Relatório do mês",
+      hint: `O resumo de ${monthName(lastClosedMonth(todayISO()))}, com PDF`,
+      icon: FileChartColumn,
+    },
     {
       href: "/bancos",
       label: "Bancos e cartões",

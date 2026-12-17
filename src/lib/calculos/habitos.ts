@@ -12,7 +12,8 @@ export const SMALL_EXPENSE_CENTS = 5_000;
 /** A partir de quantas vezes no mês um gastinho conta como frequente. */
 export const FREQUENT_MIN_COUNT = 4;
 
-export type HabitGroup = { label: string; count: number; totalCents: number };
+/** Gastinhos de um mesmo lugar. `categoryId` é a categoria do primeiro deles. */
+export type HabitGroup = { label: string; count: number; totalCents: number; categoryId: number | null };
 
 /**
  * Nome curto do estabelecimento: a primeira palavra que sobra da descrição
@@ -43,7 +44,7 @@ export function smallFrequentExpenses(
     if (cents > maxCents) continue;
     const label = merchantLabel(tx.description);
     if (!label) continue;
-    const group = groups.get(label) ?? { label, count: 0, totalCents: 0 };
+    const group = groups.get(label) ?? { label, count: 0, totalCents: 0, categoryId: tx.categoryId };
     group.count += 1;
     group.totalCents += cents;
     groups.set(label, group);
