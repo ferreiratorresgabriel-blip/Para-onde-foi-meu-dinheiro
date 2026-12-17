@@ -1,0 +1,180 @@
+// Banco de dados do "Para Onde Foi Meu Dinheiro".
+//
+// Convenções:
+// - Dinheiro sempre em CENTAVOS (Int), para não ter erro de arredondamento.
+// - Datas de calendário (transação, vencimento) em texto "AAAA-MM-DD":
+//   sem fuso horário, sem surpresa de "dia que vira".
+// - App de um único usuário: os dados não têm dono.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Usuário único do app. Só existe uma linha.
+model User {
+  id           Int       @id @default(autoincrement())
+  passwordHash String
+  failedLogins Int       @default(0)
+  lockedUntil  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+}
+
+/// Sessão de login. Guardamos só o hash SHA-256 do token; o token em si fica no cookie.
+model Session {
+  id        String   @id
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+enum AccountType {
+  CHECKING // conta corrente
+  SAVINGS // poupança
+  CREDIT_CARD // cartão de crédito
+  CASH // dinheiro em espécie (carteira)
+  INVESTMENT // investimentos
+}
+
+/// Conta bancária, cartão ou carteira.
+model Account {
+  id                   Int           @id @default(autoincrement())
+  name                 String
+  bank                 String
+  type                 AccountType
+  /// Saldo no começo do dia `initialBalanceDate`.
+  initialBalanceCents  Int           @default(0)
+  initialBalanceDate   String
+  /// Último saldo informado pelo banco ou extrato, usado na conferência.
+  reportedBalanceCents Int?
+  reportedBalanceDate  String?
+  /// Identificador no agregador de Open Finance (etapa 6).
+  externalId           String?       @unique
+  archived             Boolean       @default(false)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  transactions         Transaction[]
+}
+
+enum CategoryKind {
+  EXPENSE // gasto
+  INCOME // ganho (origem da entrada)
+}
+
+model Category {
+  id           Int           @id @default(autoincrement())
+  slug         String        @unique
+  name         String
+  kind         CategoryKind
+  /// Nome do ícone (lucide) usado na interface.
+  icon         String
+  sortOrder    Int           @default(0)
+  transactions Transaction[]
+  bills        Bill[]
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT // crédito
+  DEBIT // débito
+  TRANSFER // transferência (TED/DOC)
+  BOLETO
+  WITHDRAWAL // saque
+  CASH // dinheiro em espécie
+  OTHER
+}
+
+enum TransactionSource {
+  MANUAL
+  OFX
+  CSV
+  OPEN_FINANCE
+  SEED
+}
+
+model Transaction {
+  id                Int               @id @default(autoincrement())
+  /// AAAA-MM-DD
+  date              String
+  /// Negativo = saiu da conta. Positivo = entrou.
+  amountCents       Int
+  description       String
+  accountId         Int
+  account           Account           @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  paymentMethod     PaymentMethod
+  /// null = "Sem categoria".
+  categoryId        Int?
+  category          Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  /// Transferência entre minhas próprias contas: não conta como ganho nem gasto.
+  isTransfer        Boolean           @default(false)
+  installmentNumber Int?
+  installmentTotal  Int?
+  source            TransactionSource
+  /// FITID do OFX ou id no agregador.
+  externalId        String?
+  /// Impressão digital da transação, para não importar duplicadas.
+  dedupeKey         String?
+  notes             String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([accountId, dedupeKey])
+  @@index([date])
+  @@index([accountId, date])
+  @@index([categoryId, date])
+}
+
+enum BillKind {
+  BOLETO
+  CARD_BILL // fatura do cartão
+  INSTALLMENT // parcela
+  SUBSCRIPTION // assinatura
+  FIXED // conta fixa (luz, água, aluguel...)
+}
+
+/// Conta a pagar.
+model Bill {
+  id                Int       @id @default(autoincrement())
+  name              String
+  /// Valor a pagar, positivo.
+  amountCents       Int
+  /// AAAA-MM-DD
+  dueDate           String
+  kind              BillKind  @default(FIXED)
+  /// Repete todo mês: ao pagar, gera a do mês seguinte.
+  recurring         Boolean   @default(false)
+  remindDaysBefore  Int       @default(1)
+  notify            Boolean   @default(true)
+  /// AAAA-MM-DD do pagamento. null = ainda não paga.
+  paidDate          String?
+  paidTransactionId Int?      @unique
+  snoozedUntil      DateTime?
+  categoryId        Int?
+  category          Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([dueDate])
+}
+
+/// Configurações do app. Só existe a linha id = 1.
+model Setting {
+  id                      Int      @id @default(1)
+  /// Semáforo: abaixo deste % da média = verde.
+  greenBelowPct           Int      @default(90)
+  /// Semáforo: acima deste % da média = vermelho. Entre os dois = amarelo.
+  redAbovePct             Int      @default(110)
+  /// Hora dos lembretes (0 a 23, horário de Brasília).
+  reminderHour            Int      @default(8)
+  defaultRemindDaysBefore Int      @default(1)
+  updatedAt               DateTime @updatedAt
+}

@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+/*
+ * Cores com significado fixo. A paleta padrão do Tailwind é desligada de propósito:
+ * só existem as cores abaixo, para ninguém usar "verde" ou "vermelho" fora do semáforo.
+ * Valores conferidos para contraste (texto ≥ 4,5:1) e daltonismo.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Base: fundo limpo, cartões em cinza bem claro, grafite como cor de destaque */
+  --color-papel: #ffffff;
+  --color-nevoa: #f3f3f5;
+  --color-nevoa-forte: #e7e7ec;
+  --color-linha: #e5e5ea;
+  --color-grafite: #1c1c1e;
+  --color-texto-2: #636366;
+
+  /* Semáforo dos GASTOS (comparado com a sua média) */
+  --color-verde: #0aac23;
+  --color-verde-tinta: #006c10;
+  --color-verde-fundo: #e9f7ec;
+  --color-amarelo: #fbb315;
+  --color-amarelo-tinta: #7a4f00;
+  --color-amarelo-fundo: #fff5d6;
+  --color-vermelho: #dc3c3d;
+  --color-vermelho-tinta: #b42318;
+  --color-vermelho-fundo: #fdecea;
+  --color-aprendendo: #a1a1aa;
+  --color-aprendendo-tinta: #52525b;
+  --color-aprendendo-fundo: #e6e6eb;
+
+  /* Ganhos e entradas: sempre azul */
+  --color-ganho: #257de0;
+  --color-ganho-tinta: #1b64be;
+  --color-ganho-fundo: #e8f1fc;
+
+  /* Status das contas a pagar (paga usa o azul com um check) */
+  --color-a-vencer: #a1a1aa;
+  --color-a-vencer-tinta: #52525b;
+  --color-a-vencer-fundo: #e6e6eb;
+  --color-vence-hoje: #f47230;
+  --color-vence-hoje-tinta: #b4460c;
+  --color-vence-hoje-fundo: #fff0e6;
+  --color-atrasada: #6a4ce2;
+  --color-atrasada-tinta: #5b3cc4;
+  --color-atrasada-fundo: #f0ecfd;
+
+  /* Formas de pagamento: só nos gráficos, longe das cores do semáforo e do azul */
+  --color-pix: #11a3a3;
+  --color-credito: #8e44ad;
+  --color-debito: #ee7fac;
+  --color-transferencia: #1f5f6b;
+  --color-boleto: #8d5a2b;
+  --color-saque: #2d2a7a;
+  --color-dinheiro: #71717a;
+  --color-outros: #c4c4cc;
+}
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-papel);
+    color: var(--color-grafite);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-grafite);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
+  }
+}
+
+/* Números alinhados em listas e tabelas */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
