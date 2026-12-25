@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, FileChartColumn, FileUp, Landmark, LogOut, Sparkles, Tags, WandSparkles, type LucideIcon } from "lucide-react";
+import { ChevronRight, Download, FileChartColumn, FileUp, Landmark, LogOut, Sparkles, Tags, WandSparkles, type LucideIcon } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { countUncategorized, learnedRules } from "@/lib/consultas";
 import { db } from "@/lib/db";
@@ -119,6 +119,25 @@ async function Configuracoes() {
         <div className="rounded-3xl bg-nevoa p-5">
           <LembretesForm reminderHour={setting?.reminderHour ?? 8} defaultRemindDays={setting?.defaultRemindDaysBefore ?? 1} />
         </div>
+      </section>
+
+      <section aria-labelledby="backup" className="mb-8 rounded-3xl bg-nevoa p-5">
+        <h2 id="backup" className="text-xl font-extrabold">
+          Backup
+        </h2>
+        <p className="mt-1 text-base text-texto-2">
+          Um arquivo com todos os seus lançamentos, contas e categorias. Baixe uma vez por mês e guarde num lugar só seu, como o app
+          Arquivos ou o Google Drive.
+        </p>
+        <a
+          href="/configuracoes/backup"
+          download
+          className="mt-4 flex h-14 items-center justify-center gap-2 rounded-2xl bg-grafite text-lg font-bold text-white"
+        >
+          <Download aria-hidden size={22} />
+          Baixar backup
+        </a>
+        <p className="mt-3 text-sm text-texto-2">A sua senha não vai no arquivo, mas quem o abrir consegue ver os seus gastos.</p>
       </section>
 
       <section aria-labelledby="cores" className="space-y-4">

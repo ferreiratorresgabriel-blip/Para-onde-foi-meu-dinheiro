@@ -103,13 +103,33 @@ Limite de 5 MB por arquivo. Importou o arquivo errado? Em **Bancos e cartões �
 
 **Arquivos de exemplo:** rodando com `npm run dev`, a tela de importar mostra dois links para baixar um extrato OFX e uma fatura CSV fictícios (do "Banco Gama"), bons para testar no celular. Esses links não aparecem na versão de produção.
 
-### Lançar um gasto em dinheiro
+### Lançar um valor à mão
 
-Toque no **+**, digite o valor e toque na categoria: pronto, já salvou. Data (hoje, ontem ou outra) e descrição são opcionais. Lançou errado? Toque em **Desfazer** no aviso que aparece embaixo.
+Toque no **+** e escreva do jeito que você fala. Antes de salvar, o app mostra se o dinheiro **está saindo ou entrando**, o valor e a categoria:
 
-O **+** é só para dinheiro vivo. Compras no cartão, Pix e débito chegam pelo extrato.
+| Você escreve | O app entende |
+| --- | --- |
+| `mercado 52,30 pix` | Saiu R$ 52,30 em Mercado, no Pix |
+| `recebi 3.200 de salário` | Entrou R$ 3.200,00 em Salário |
+| `ontem uber 18` | Saiu R$ 18,00 em Transporte, ontem |
+| `aluguel 1.500 dia 5` | Saiu R$ 1.500,00 em Moradia, no último dia 5 |
 
-**Saque e dinheiro não contam duas vezes.** O saque aparece em "Saques" até você lançar o que gastou com aquele dinheiro. Cada gasto em dinheiro "consome" o saque mais antigo dos últimos 60 dias: se você sacou R$ 200 e lançou R$ 50 de feira, ficam R$ 150 em "Saques" e R$ 50 em "Mercado". Por isso um gasto lançado hoje pode diminuir os "Saques" do mês passado.
+- Se estiver certo, toque em **Salvar em...** (ou Enter). Se a categoria for outra, toque na certa e ela já salva: na próxima vez que você escrever a mesma descrição, o app sugere essa.
+- Prefere não escrever? Digite só o valor e toque na categoria.
+- **Mudar** troca a data, a forma de pagamento e a descrição.
+- Depois de salvar aparece o saldo do mês, com **Desfazer**. Para apagar depois, toque na movimentação e em **Apagar lançamento**.
+- **Se você também importa extrato ou usa o Open Finance**, lance à mão só o que não aparece no banco (dinheiro vivo). Pix e cartão lançados aqui e importados do banco contariam duas vezes.
+
+**Saque e dinheiro não contam duas vezes.** O saque aparece em "Saques" até você lançar o que gastou com aquele dinheiro (com a forma de pagamento **Dinheiro**). Cada gasto em dinheiro "consome" o saque mais antigo dos últimos 60 dias: se você sacou R$ 200 e lançou R$ 50 de feira, ficam R$ 150 em "Saques" e R$ 50 em "Mercado". Por isso um gasto lançado hoje pode diminuir os "Saques" do mês passado.
+
+O saldo do mês (positivo ou negativo) e o total de cada categoria ficam juntos na aba **Gastos**.
+
+#### Lançar direto da tela inicial
+
+- **Android:** com o app instalado, segure o ícone. Aparecem **Saiu dinheiro**, **Entrou dinheiro** e **Para onde foi no mês**; arraste um deles para a tela inicial e ele vira um botão.
+- **iPhone:** abra o app **Atalhos**, toque em **+**, adicione a ação **Abrir URLs** com `https://seu-endereco/novo` e dê o nome "Lançar valor". Depois segure um espaço vazio da tela inicial, adicione o widget do **Atalhos** e escolha esse atalho. O atalho abre no Safari, que tem um login separado do app instalado: na primeira vez, digite a senha lá também.
+
+O endereço `/novo?texto=mercado%2052,30` abre a tela já preenchida (nunca salva sozinho), para quem quiser atalhos mais completos.
 
 ### Organizar o que ficou sem categoria
 
@@ -282,12 +302,13 @@ public/
 scripts/
   senha.ts            npm run senha
   chaves.ts           npm run chaves
+  iniciar.sh          liga o app no servidor (usado pelo Dockerfile)
 src/
   app/
     entrar/           login e criação da senha
     (app)/            telas logadas:
       inicio, gastos, ganhos, contas      as 4 abas
-      novo/           lançar gasto em dinheiro (botão +)
+      novo/           lançar um valor escrevendo ou tocando (botão +)
       importar/       importar extrato OFX/CSV
       bancos/         contas e cartões, conferência de saldo, desfazer importação,
                       bancos conectados (Open Finance) e escolha das contas
@@ -330,6 +351,7 @@ src/
                       BankProvider, tradução das contas e movimentações, situação
                       da conexão, o que é novo em cada busca e a assinatura do webhook
     config.ts         lê as chaves do .env (sem nunca mostrar os valores)
+    lancamento-escrito.ts  entende "mercado 52,30 pix" (com testes)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
     cores.ts          significado de cada cor
@@ -381,9 +403,27 @@ npm run build
 npm start
 ```
 
+### Colocar no ar com o Railway (sem instalar nada)
+
+O repositório já tem o `Dockerfile` e o `railway.json`. No navegador:
+
+1. Entre em [railway.com](https://railway.com) com a sua conta do GitHub e assine o plano Hobby.
+2. Crie um projeto a partir do repositório do GitHub e escolha este repositório.
+3. Crie um **Volume** (o disco permanente) ligado ao serviço, com o caminho `/dados`. Sem ele o app não liga, de propósito: os seus lançamentos sumiriam a cada atualização. O primeiro deploy pode falhar por isso; crie o volume e publique de novo.
+4. Nas configurações do serviço, em **Networking**, gere um domínio. Ele já vem com HTTPS.
+5. **Abra o endereço logo em seguida e crie a senha**: quem abrir primeiro é quem cria.
+6. No iPhone, abra o endereço no Safari e toque em Compartilhar → **Adicionar à Tela de Início**.
+
+As opções do `.env` (lembretes, conselheiro, Open Finance) entram na aba **Variables** do serviço. Não defina `DATABASE_URL`: o padrão já aponta para o volume.
+
+O plano Hobby não faz backup do volume (só o Pro). Uma vez por mês, abra **Configurações → Baixar backup** e guarde o arquivo.
+
+### Em qualquer servidor
+
 - Precisa de HTTPS (o cookie de sessão é `Secure` em produção).
 - O SQLite é um arquivo: use um servidor com disco permanente (VPS, ou Railway/Fly com volume). Plataformas sem disco permanente, como a Vercel, não servem.
-- Backup = copiar o arquivo do banco (`dev.db` ou o que estiver em `DATABASE_URL`).
+- **Backup:** em **Configurações → Baixar backup** você baixa uma cópia de tudo (`meu-dinheiro-AAAA-MM-DD.db`). Vai sem a senha, os logins e os aparelhos, mas mostra os seus gastos a quem abrir: guarde num lugar só seu.
+- **Restaurar:** com o app parado, ponha o arquivo no lugar do banco (`/dados/dinheiro.db` no Docker, ou o que estiver em `DATABASE_URL`), apague os arquivos `-wal`, `-shm` e `-journal` do banco antigo, se existirem, e ligue de novo. O app pede para criar uma senha nova: faça isso logo.
 - **Tarefas automáticas** (lembretes das contas, o aviso do relatório no dia 1º e as buscas do Open Finance): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
 
   ```bash

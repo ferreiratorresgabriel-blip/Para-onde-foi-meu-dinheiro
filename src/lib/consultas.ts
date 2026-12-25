@@ -50,6 +50,7 @@ export async function cashCoverage(): Promise<Map<number, number>> {
         amountCents: { lt: 0 },
         isTransfer: false,
         account: { type: "CASH" },
+        paymentMethod: "CASH",
         OR: [{ categoryId: null }, { category: { kind: "EXPENSE" } }],
       },
       select: { id: true, date: true, amountCents: true },

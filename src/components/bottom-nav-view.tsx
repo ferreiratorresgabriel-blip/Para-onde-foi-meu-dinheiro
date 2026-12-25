@@ -45,7 +45,7 @@ export function BottomNavView({ active }: { active: string | null }) {
         <div className="flex flex-1 justify-center">
           <Link
             href="/novo"
-            aria-label="Lançar um gasto em dinheiro"
+            aria-label="Lançar um valor"
             className="-mt-5 mb-2 flex size-14 items-center justify-center rounded-full bg-grafite text-white shadow-[0_6px_16px_rgba(28,28,30,0.25)] transition active:scale-95"
           >
             <Plus aria-hidden size={28} strokeWidth={2.6} />

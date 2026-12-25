@@ -80,7 +80,7 @@ async function Bancos({ searchParams }: { searchParams: PageProps<"/bancos">["se
                     {reconciliation ? (
                       <ReconciliationChip status={reconciliation.status} differenceCents={reconciliation.differenceCents} />
                     ) : (
-                      <span className="text-sm text-texto-2">Dinheiro vivo: o que você lança pelo +</span>
+                      <span className="text-sm text-texto-2">O que você lança à mão pelo +</span>
                     )}
                   </span>
                 </Link>

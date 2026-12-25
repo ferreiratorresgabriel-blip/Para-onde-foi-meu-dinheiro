@@ -69,7 +69,7 @@ async function Transacao({ params }: { params: PageProps<"/transacao/[id]">["par
 
   const fields: { label: string; value: string }[] = [
     { label: "Data", value: formatLongDate(tx.date) },
-    { label: "Conta", value: `${tx.account.name} (${tx.account.bank})` },
+    { label: "Conta", value: tx.source === "MANUAL" ? "Lançado à mão" : `${tx.account.name} (${tx.account.bank})` },
     { label: "Forma de pagamento", value: PAYMENT_METHOD_STYLE[tx.paymentMethod].label },
     {
       label: side === "income" ? "Origem" : "Categoria",
@@ -151,7 +151,7 @@ async function Transacao({ params }: { params: PageProps<"/transacao/[id]">["par
           <input type="hidden" name="id" value={tx.id} />
           <ConfirmSubmit
             label="Apagar lançamento"
-            question="Apagar este lançamento em dinheiro?"
+            question="Apagar este lançamento?"
             confirmLabel="Apagar"
             icon={<Trash2 aria-hidden size={20} />}
           />

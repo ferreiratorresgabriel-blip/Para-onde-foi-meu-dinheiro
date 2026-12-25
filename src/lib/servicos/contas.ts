@@ -274,15 +274,20 @@ export async function dismissSuggestion(key: string) {
  * corrente cadastrada) ou quando não há contas na semana.
  */
 export async function loadWeekCoverage(today: ISODate): Promise<WeekCoverage | null> {
-  const [accounts, bills, transactions] = await Promise.all([
+  const [accounts, handwrittenCredit, bills, transactions] = await Promise.all([
     accountsOverview(),
+    // Compra no crédito lançada à mão ainda não saiu do bolso: só sai quando a fatura é paga.
+    db.transaction.aggregate({
+      where: { source: "MANUAL", paymentMethod: "CREDIT", account: { type: "CASH", archived: false } },
+      _sum: { amountCents: true },
+    }),
     db.bill.findMany({ where: { paidDate: null, dueDate: { lte: addDays(today, COVERAGE_DAYS - 1) } } }),
     loadAnalysisTransactions(monthKey(today), today),
   ]);
   if (!accounts.some((item) => item.account.type === "CHECKING")) return null;
   const liquid = accounts
     .filter((item) => item.account.type === "CHECKING" || item.account.type === "SAVINGS" || item.account.type === "CASH")
-    .reduce((sum, item) => sum + item.balanceCents, 0);
+    .reduce((sum, item) => sum + item.balanceCents, -(handwrittenCredit._sum.amountCents ?? 0));
   // Compras no cartão só saem da conta quando a fatura é paga (e a fatura já está nas contas).
   const cashSpending = everydayExpense(transactions.filter((tx) => tx.paymentMethod !== "CREDIT"));
   const dailyCashPaceCents = Math.round(cashSpending / dayOfMonth(today));
