@@ -416,13 +416,14 @@ O repositório já tem o `Dockerfile` e o `railway.json`. No navegador:
 
 As opções do `.env` (lembretes, conselheiro, Open Finance) entram na aba **Variables** do serviço. Não defina `DATABASE_URL`: o padrão já aponta para o volume.
 
-O plano Hobby não faz backup do volume (só o Pro). O banco é o arquivo `/dados/dinheiro.db`: guarde uma cópia de vez em quando.
+O plano Hobby não faz backup do volume (só o Pro). Uma vez por mês, abra **Configurações → Baixar backup** e guarde o arquivo.
 
 ### Em qualquer servidor
 
 - Precisa de HTTPS (o cookie de sessão é `Secure` em produção).
 - O SQLite é um arquivo: use um servidor com disco permanente (VPS, ou Railway/Fly com volume). Plataformas sem disco permanente, como a Vercel, não servem.
-- Backup = copiar o arquivo do banco (`dev.db` ou o que estiver em `DATABASE_URL`).
+- **Backup:** em **Configurações → Baixar backup** você baixa uma cópia de tudo (`meu-dinheiro-AAAA-MM-DD.db`). Vai sem a senha, os logins e os aparelhos, mas mostra os seus gastos a quem abrir: guarde num lugar só seu.
+- **Restaurar:** com o app parado, ponha o arquivo no lugar do banco (`/dados/dinheiro.db` no Docker, ou o que estiver em `DATABASE_URL`), apague os arquivos `-wal`, `-shm` e `-journal` do banco antigo, se existirem, e ligue de novo. O app pede para criar uma senha nova: faça isso logo.
 - **Tarefas automáticas** (lembretes das contas, o aviso do relatório no dia 1º e as buscas do Open Finance): rodam dentro do próprio servidor, a cada 5 minutos, sem configurar nada. Se preferir um agendador de fora (o cron do servidor, por exemplo), ponha `TAREFAS_AUTOMATICAS="desligadas"` e chame a rota a cada 5 minutos:
 
   ```bash
