@@ -127,7 +127,9 @@ O saldo do mês (positivo ou negativo) e o total de cada categoria ficam juntos 
 #### Lançar direto da tela inicial
 
 - **Android:** com o app instalado, segure o ícone. Aparecem **Saiu dinheiro**, **Entrou dinheiro** e **Para onde foi no mês**; arraste um deles para a tela inicial e ele vira um botão.
-- **iPhone:** no app **Atalhos**, crie um atalho com "Pedir Entrada" (texto), "Codificar URL" e "Abrir URLs" em `https://seu-endereco/novo?texto=` seguido do texto codificado. Depois adicione o widget do Atalhos à tela inicial. Ele abre no Safari, com o texto preenchido: falta só salvar.
+- **iPhone:** abra o app **Atalhos**, toque em **+**, adicione a ação **Abrir URLs** com `https://seu-endereco/novo` e dê o nome "Lançar valor". Depois segure um espaço vazio da tela inicial, adicione o widget do **Atalhos** e escolha esse atalho. O atalho abre no Safari, que tem um login separado do app instalado: na primeira vez, digite a senha lá também.
+
+O endereço `/novo?texto=mercado%2052,30` abre a tela já preenchida (nunca salva sozinho), para quem quiser atalhos mais completos.
 
 ### Organizar o que ficou sem categoria
 
@@ -300,6 +302,7 @@ public/
 scripts/
   senha.ts            npm run senha
   chaves.ts           npm run chaves
+  iniciar.sh          liga o app no servidor (usado pelo Dockerfile)
 src/
   app/
     entrar/           login e criação da senha
@@ -399,6 +402,23 @@ A paleta padrão do Tailwind está desligada de propósito: só existem as cores
 npm run build
 npm start
 ```
+
+### Colocar no ar com o Railway (sem instalar nada)
+
+O repositório já tem o `Dockerfile` e o `railway.json`. No navegador:
+
+1. Entre em [railway.com](https://railway.com) com a sua conta do GitHub e assine o plano Hobby.
+2. Crie um projeto a partir do repositório do GitHub e escolha este repositório.
+3. Crie um **Volume** (o disco permanente) ligado ao serviço, com o caminho `/dados`. Sem ele o app não liga, de propósito: os seus lançamentos sumiriam a cada atualização. O primeiro deploy pode falhar por isso; crie o volume e publique de novo.
+4. Nas configurações do serviço, em **Networking**, gere um domínio. Ele já vem com HTTPS.
+5. **Abra o endereço logo em seguida e crie a senha**: quem abrir primeiro é quem cria.
+6. No iPhone, abra o endereço no Safari e toque em Compartilhar → **Adicionar à Tela de Início**.
+
+As opções do `.env` (lembretes, conselheiro, Open Finance) entram na aba **Variables** do serviço. Não defina `DATABASE_URL`: o padrão já aponta para o volume.
+
+O plano Hobby não faz backup do volume (só o Pro). O banco é o arquivo `/dados/dinheiro.db`: guarde uma cópia de vez em quando.
+
+### Em qualquer servidor
 
 - Precisa de HTTPS (o cookie de sessão é `Secure` em produção).
 - O SQLite é um arquivo: use um servidor com disco permanente (VPS, ou Railway/Fly com volume). Plataformas sem disco permanente, como a Vercel, não servem.
