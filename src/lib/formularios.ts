@@ -13,11 +13,12 @@ import {
   slugSchema,
 } from "@/lib/validacao";
 
-/** Lançamento pelo "+": valor em centavos (teclado numérico), categoria, data e descrição opcional. */
+/** Lançamento pelo "+": valor em centavos, categoria, data, forma de pagamento e descrição opcional. */
 export const entrySchema = z.object({
   tipo: z.enum(["gasto", "ganho"], { error: "Escolha se gastou ou recebeu." }),
   valor: positiveCentsSchema,
   categoria: slugSchema,
+  forma: z.enum(["CASH", "PIX", "DEBIT", "CREDIT", "TRANSFER"], { error: "Escolha a forma de pagamento." }).default("CASH"),
   descricao: optionalTextSchema,
   data: entryDateSchema,
 });

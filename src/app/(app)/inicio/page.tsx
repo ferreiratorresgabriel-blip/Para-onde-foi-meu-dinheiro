@@ -274,8 +274,8 @@ function FirstSteps() {
         <Link href="/novo" className="flex items-center gap-4 rounded-3xl bg-nevoa p-5">
           <Plus aria-hidden size={28} className="shrink-0" />
           <span className="flex-1">
-            <span className="block text-lg font-bold">Lançar um gasto em dinheiro</span>
-            <span className="block text-base text-texto-2">Para o que você paga em espécie</span>
+            <span className="block text-lg font-bold">Lançar à mão</span>
+            <span className="block text-base text-texto-2">Escreva “mercado 52,30” e pronto</span>
           </span>
           <ChevronRight aria-hidden size={22} />
         </Link>

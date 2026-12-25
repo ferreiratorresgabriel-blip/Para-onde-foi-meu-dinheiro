@@ -1,47 +1,54 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { FileUp } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { allCategories } from "@/lib/consultas";
 import { todayISO } from "@/lib/datas";
+import { db } from "@/lib/db";
+import { activeAccounts } from "@/lib/servicos/bancos";
+import { loadRules } from "@/lib/servicos/classificacao";
+import { loadEntryMemory } from "@/lib/servicos/lancamentos";
 import { ScreenSkeleton } from "@/components/skeleton";
 import { EntryForm, type EntryCategory } from "./entry-form";
 
-export const metadata: Metadata = { title: "Lançar em dinheiro" };
+export const metadata: Metadata = { title: "Lançar um valor" };
 
-// Em dinheiro vivo não existe saque nem Pix: essas categorias não aparecem aqui.
-const NOT_FOR_CASH = new Set(["saques", "pix-terceiros"]);
-const CASH_INCOME = new Set(["salario", "outros-ganhos"]);
-
-export default function NovoPage() {
+export default function NovoPage({ searchParams }: PageProps<"/novo">) {
   return (
     <Suspense fallback={<ScreenSkeleton />}>
-      <Novo />
+      <Novo searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Novo() {
+// ?tipo= vem dos atalhos do ícone; ?texto= vem do app Atalhos do iPhone. O texto só preenche
+// a tela: salvar é sempre um toque seu.
+async function Novo({ searchParams }: { searchParams: PageProps<"/novo">["searchParams"] }) {
   await requireUser();
-  const categories = await allCategories();
+  const query = await searchParams;
+  const [categories, memory, rules, accounts] = await Promise.all([allCategories(), loadEntryMemory(), loadRules(db), activeAccounts()]);
+  // Com extrato ou Open Finance, Pix e cartão já chegam sozinhos: aqui se lança só o dinheiro vivo.
+  const hasBank = accounts.some((account) => account.type !== "CASH");
   const simple = (c: (typeof categories)[number]): EntryCategory => ({ slug: c.slug, name: c.name, icon: c.icon });
 
   return (
     <>
-      <h1 className="mb-5 text-[1.75rem] font-extrabold leading-tight tracking-tight">Lançar em dinheiro</h1>
+      <h1 className="mb-5 text-[1.75rem] font-extrabold leading-tight tracking-tight">Lançar um valor</h1>
       <EntryForm
         today={todayISO()}
-        expense={categories.filter((c) => c.kind === "EXPENSE" && !NOT_FOR_CASH.has(c.slug)).map(simple)}
-        income={categories.filter((c) => CASH_INCOME.has(c.slug)).map(simple)}
+        expense={categories.filter((c) => c.kind === "EXPENSE" && c.slug !== "saques").map(simple)}
+        income={categories.filter((c) => c.kind === "INCOME").map(simple)}
+        memory={memory}
+        rules={rules}
+        defaultMethod={hasBank ? "CASH" : "PIX"}
+        initialKind={query.tipo === "ganho" || query.tipo === "gasto" ? query.tipo : undefined}
+        initialText={typeof query.texto === "string" ? query.texto.slice(0, 160) : ""}
       />
-      <Link href="/importar" className="mt-8 flex items-center gap-3 rounded-3xl bg-nevoa p-4">
-        <FileUp aria-hidden size={24} className="shrink-0" />
-        <span className="flex-1">
-          <span className="block text-base font-bold">Pagou no cartão, Pix ou débito?</span>
-          <span className="block text-sm text-texto-2">Não precisa lançar: importe o extrato do banco</span>
-        </span>
-      </Link>
+      {hasBank && (
+        <p className="mt-8 rounded-3xl bg-nevoa p-4 text-base">
+          Você já traz movimentações do banco. Lance aqui só o que não aparece no extrato, como dinheiro vivo, para nada contar duas
+          vezes.
+        </p>
+      )}
     </>
   );
 }

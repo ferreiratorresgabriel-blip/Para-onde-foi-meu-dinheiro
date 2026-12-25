@@ -17,7 +17,7 @@ describe("lançamento pelo +", () => {
   const valid = { tipo: "gasto", valor: "2550", categoria: "mercado", data: today };
 
   it("aceita valor, categoria e data", () => {
-    expect(entrySchema.parse(valid)).toEqual({ tipo: "gasto", valor: 2550, categoria: "mercado", data: today, descricao: undefined });
+    expect(entrySchema.parse(valid)).toEqual({ tipo: "gasto", valor: 2550, categoria: "mercado", forma: "CASH", data: today, descricao: undefined });
     expect(entrySchema.parse({ ...valid, descricao: "  Feira de domingo " }).descricao).toBe("Feira de domingo");
   });
 
@@ -35,6 +35,8 @@ describe("lançamento pelo +", () => {
 
   it("recusa categoria com formato estranho e descrição longa demais", () => {
     expect(entrySchema.safeParse({ ...valid, categoria: "../etc" }).success).toBe(false);
+    expect(entrySchema.parse({ ...valid, forma: "PIX" }).forma).toBe("PIX");
+    expect(entrySchema.safeParse({ ...valid, forma: "WITHDRAWAL" }).success).toBe(false);
     expect(entrySchema.safeParse({ ...valid, descricao: "x".repeat(121) }).success).toBe(false);
   });
 });

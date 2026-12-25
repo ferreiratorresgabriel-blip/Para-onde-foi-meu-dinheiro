@@ -103,13 +103,31 @@ Limite de 5 MB por arquivo. Importou o arquivo errado? Em **Bancos e cartões �
 
 **Arquivos de exemplo:** rodando com `npm run dev`, a tela de importar mostra dois links para baixar um extrato OFX e uma fatura CSV fictícios (do "Banco Gama"), bons para testar no celular. Esses links não aparecem na versão de produção.
 
-### Lançar um gasto em dinheiro
+### Lançar um valor à mão
 
-Toque no **+**, digite o valor e toque na categoria: pronto, já salvou. Data (hoje, ontem ou outra) e descrição são opcionais. Lançou errado? Toque em **Desfazer** no aviso que aparece embaixo.
+Toque no **+** e escreva do jeito que você fala. Antes de salvar, o app mostra se o dinheiro **está saindo ou entrando**, o valor e a categoria:
 
-O **+** é só para dinheiro vivo. Compras no cartão, Pix e débito chegam pelo extrato.
+| Você escreve | O app entende |
+| --- | --- |
+| `mercado 52,30 pix` | Saiu R$ 52,30 em Mercado, no Pix |
+| `recebi 3.200 de salário` | Entrou R$ 3.200,00 em Salário |
+| `ontem uber 18` | Saiu R$ 18,00 em Transporte, ontem |
+| `aluguel 1.500 dia 5` | Saiu R$ 1.500,00 em Moradia, no último dia 5 |
 
-**Saque e dinheiro não contam duas vezes.** O saque aparece em "Saques" até você lançar o que gastou com aquele dinheiro. Cada gasto em dinheiro "consome" o saque mais antigo dos últimos 60 dias: se você sacou R$ 200 e lançou R$ 50 de feira, ficam R$ 150 em "Saques" e R$ 50 em "Mercado". Por isso um gasto lançado hoje pode diminuir os "Saques" do mês passado.
+- Se estiver certo, toque em **Salvar em...** (ou Enter). Se a categoria for outra, toque na certa e ela já salva: na próxima vez que você escrever a mesma descrição, o app sugere essa.
+- Prefere não escrever? Digite só o valor e toque na categoria.
+- **Mudar** troca a data, a forma de pagamento e a descrição.
+- Depois de salvar aparece o saldo do mês, com **Desfazer**. Para apagar depois, toque na movimentação e em **Apagar lançamento**.
+- **Se você também importa extrato ou usa o Open Finance**, lance à mão só o que não aparece no banco (dinheiro vivo). Pix e cartão lançados aqui e importados do banco contariam duas vezes.
+
+**Saque e dinheiro não contam duas vezes.** O saque aparece em "Saques" até você lançar o que gastou com aquele dinheiro (com a forma de pagamento **Dinheiro**). Cada gasto em dinheiro "consome" o saque mais antigo dos últimos 60 dias: se você sacou R$ 200 e lançou R$ 50 de feira, ficam R$ 150 em "Saques" e R$ 50 em "Mercado". Por isso um gasto lançado hoje pode diminuir os "Saques" do mês passado.
+
+O saldo do mês (positivo ou negativo) e o total de cada categoria ficam juntos na aba **Gastos**.
+
+#### Lançar direto da tela inicial
+
+- **Android:** com o app instalado, segure o ícone. Aparecem **Saiu dinheiro**, **Entrou dinheiro** e **Para onde foi no mês**; arraste um deles para a tela inicial e ele vira um botão.
+- **iPhone:** no app **Atalhos**, crie um atalho com "Pedir Entrada" (texto), "Codificar URL" e "Abrir URLs" em `https://seu-endereco/novo?texto=` seguido do texto codificado. Depois adicione o widget do Atalhos à tela inicial. Ele abre no Safari, com o texto preenchido: falta só salvar.
 
 ### Organizar o que ficou sem categoria
 
@@ -287,7 +305,7 @@ src/
     entrar/           login e criação da senha
     (app)/            telas logadas:
       inicio, gastos, ganhos, contas      as 4 abas
-      novo/           lançar gasto em dinheiro (botão +)
+      novo/           lançar um valor escrevendo ou tocando (botão +)
       importar/       importar extrato OFX/CSV
       bancos/         contas e cartões, conferência de saldo, desfazer importação,
                       bancos conectados (Open Finance) e escolha das contas
@@ -330,6 +348,7 @@ src/
                       BankProvider, tradução das contas e movimentações, situação
                       da conexão, o que é novo em cada busca e a assinatura do webhook
     config.ts         lê as chaves do .env (sem nunca mostrar os valores)
+    lancamento-escrito.ts  entende "mercado 52,30 pix" (com testes)
     consultas.ts      leituras do banco usadas pelas telas
     validacao.ts      validação de toda entrada (zod)
     cores.ts          significado de cada cor

@@ -62,6 +62,7 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
     <>
       <PageHeader subtitle={`Em ${monthName(month, showYear)}`} title="Para onde foi" />
       <MonthNav basePath="/gastos" month={month} current={current} query={view === "pagamento" ? { ver: "pagamento" } : {}} />
+      {analysis.transactions.length > 0 && <MonthBalance analysis={analysis} />}
       <ViewToggle view={view} month={month} current={current} />
 
       {uncategorized > 0 && (
@@ -78,7 +79,7 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
       {analysis.expenseCents <= 0 ? (
         <p className="rounded-3xl bg-nevoa p-5 text-lg">
           {analysis.isCurrent
-            ? "Nenhum gasto neste mês ainda. Use o botão + para lançar um gasto em dinheiro."
+            ? "Nenhum gasto neste mês ainda. Use o botão + para lançar um gasto."
             : "Nenhum gasto registrado neste mês."}
         </p>
       ) : view === "pagamento" ? (
@@ -98,6 +99,34 @@ async function Gastos({ searchParams }: { searchParams: PageProps<"/gastos">["se
         </Link>
       )}
     </>
+  );
+}
+
+/** O fechamento do mês numa olhada: entrou, saiu e o saldo, com o sinal e por escrito. */
+function MonthBalance({ analysis }: { analysis: MonthAnalysis }) {
+  const { incomeCents, expenseCents, balanceCents } = analysis;
+  const label = balanceCents > 0 ? "Saldo positivo" : balanceCents < 0 ? "Saldo negativo" : "Saldo zerado";
+  return (
+    <dl className="mb-6 rounded-3xl bg-nevoa px-5 py-2">
+      <div className="flex items-baseline justify-between gap-3 py-2 text-base">
+        <dt className="font-semibold text-ganho-tinta">Entrou</dt>
+        <dd className="tabular font-bold">{formatBRL(incomeCents)}</dd>
+      </div>
+      <div className="flex items-baseline justify-between gap-3 py-2 text-base">
+        <dt className="font-semibold">Saiu</dt>
+        <dd className="tabular font-bold">{formatBRL(expenseCents)}</dd>
+      </div>
+      <div className="flex items-baseline justify-between gap-3 border-t border-linha py-3">
+        <dt className="text-base font-bold">
+          {label}
+          {analysis.isCurrent && <span className="font-medium text-texto-2"> até hoje</span>}
+        </dt>
+        <dd className="tabular text-xl font-extrabold">
+          {balanceCents > 0 && "+ "}
+          {formatBRL(balanceCents)}
+        </dd>
+      </div>
+    </dl>
   );
 }
 

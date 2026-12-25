@@ -56,7 +56,7 @@ async function Conta({ params }: { params: PageProps<"/bancos/[id]">["params"] }
 
       {isCash ? (
         <div className="rounded-3xl bg-nevoa p-5">
-          <p className="text-lg font-extrabold">{plural(detail.transactionCount, "lançamento", "lançamentos")} em dinheiro</p>
+          <p className="text-lg font-extrabold">{plural(detail.transactionCount, "lançamento", "lançamentos")} à mão</p>
           <p className="mt-1 text-base leading-relaxed text-texto-2">
             Saque conta como gasto em &ldquo;Saques&rdquo; no dia em que você tira o dinheiro. Cada gasto em dinheiro que você
             lança aqui sai de &ldquo;Saques&rdquo; e vai para a categoria certa: o mesmo dinheiro nunca conta duas vezes.
@@ -112,7 +112,7 @@ async function Conta({ params }: { params: PageProps<"/bancos/[id]">["params"] }
         ) : isCash ? (
           <Link href="/novo" className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-grafite text-lg font-bold text-white">
             <Plus aria-hidden size={22} />
-            Lançar gasto em dinheiro
+            Lançar um valor
           </Link>
         ) : (
           <Link
